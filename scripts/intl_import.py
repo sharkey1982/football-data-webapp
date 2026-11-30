@@ -805,6 +805,14 @@ def classify_nl_later(ed: str, games: list, group_of: dict) -> None:
             raise ImportCheckFailed(f"{ed}: Finals game {m['match_key']} is neither final nor third place")
 
 
+def feed_team(name: str) -> str:
+    """A fixture-feed team name in the results' spelling. The feed has served
+    "Türki?ye" (Nov 2026): a stray "?", a replacement character or an invisible
+    one such as a soft hyphen is dropped before the alias lookup."""
+    clean = "".join(c for c in name if c not in "?�" and unicodedata.category(c) != "Cf").strip()
+    return FIXTURE_FEED_ALIASES.get(clean, clean)
+
+
 def feed_nations_league(out: Build, src: dict) -> dict | None:
     feed = src.get("nl_feed")
     if not feed:
@@ -814,8 +822,7 @@ def feed_nations_league(out: Build, src: dict) -> dict | None:
     groups = defaultdict(set)
     unknown = set()
     for x in feed:
-        h = FIXTURE_FEED_ALIASES.get(x["HomeTeam"], x["HomeTeam"])
-        a = FIXTURE_FEED_ALIASES.get(x["AwayTeam"], x["AwayTeam"])
+        h, a = feed_team(x["HomeTeam"]), feed_team(x["AwayTeam"])
         unknown |= {t for t in (h, a) if t not in known}
         g = (x.get("Group") or "").replace("Group", "").strip() or None
         if g:
@@ -944,6 +951,22 @@ def write_projections(sb, b: Build) -> str:
     return f"{len(r['projections'])} projections, {len(r['group_odds'])} group odds"
 
 
+KEY_PAGE = 1000  # the API returns at most 1,000 rows per call
+
+
+def db_match_keys(sb, year: int) -> list:
+    """Every match key held for a year, a page at a time: a busy year has more
+    than one call returns (2011 has 1,118), and a key past the first page was
+    never seen, so a match the file dropped could not be removed (Nov 2026)."""
+    keys, start = [], 0
+    while True:
+        page = sb.rpc(rpc("match_keys"), {"p_year": year}).range(start, start + KEY_PAGE - 1).execute().data or []
+        keys += page
+        if len(page) < KEY_PAGE:
+            return keys
+        start += KEY_PAGE
+
+
 def reconcile(sb, b: Build) -> None:
     expected = year_totals(b.matches)
     held = {r["year"]: (r["matches"], r["goals"], r["key_hash"])
@@ -954,8 +977,7 @@ def reconcile(sb, b: Build) -> None:
         # Rows the file no longer has (a corrected duplicate): remove, then recheck.
         file_keys = {m["match_key"] for m in b.matches}
         for y in stale:
-            db_keys = sb.rpc(rpc("match_keys"), {"p_year": y}).execute().data or []
-            gone = [k for k in db_keys if k not in file_keys]
+            gone = [k for k in db_match_keys(sb, y) if k not in file_keys]
             if gone:
                 sb.rpc(rpc("delete_matches"), {"keys": gone}).execute()
         held = {r["year"]: (r["matches"], r["goals"], r["key_hash"])
