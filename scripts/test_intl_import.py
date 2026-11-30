@@ -172,6 +172,35 @@ def test_fixture_feed_unknown_team_fails():
         ii.build(src(results, nl_feed=[feed_row(1, "England", "Atlantis", "A3")]))
 
 
+@pytest.mark.parametrize("raw", ["Türki?ye", "Türki­ye", "Türki�ye", "Türkiye ", "Turkiye"])
+def test_fixture_feed_mangled_turkey(raw):
+    # The feed served "Türki?ye" from 22 Nov 2026 and failed every run
+    assert ii.feed_team(raw) == "Turkey"
+    assert ii.feed_team("Atlantis") == "Atlantis"
+
+
+class _Rpc:
+    def __init__(self, keys):
+        self.keys, self.span = keys, None
+
+    def range(self, a, b):
+        self.span = (a, b)
+        return self
+
+    def execute(self):
+        a, b = self.span
+        return type("R", (), {"data": self.keys[a:b + 1]})()
+
+
+def test_db_match_keys_pages_past_the_api_cap():
+    # 2011 holds 1,118 matches; the API returns 1,000 a call
+    keys = [f"2011-k{i:04d}" for i in range(1118)]
+    sb = type("SB", (), {"rpc": lambda self, name, args: _Rpc(keys)})()
+    assert ii.db_match_keys(sb, 2011) == keys
+    sb2 = type("SB", (), {"rpc": lambda self, name, args: _Rpc(keys[:1000])})()
+    assert ii.db_match_keys(sb2, 2011) == keys[:1000]
+
+
 def test_venue_fix_and_hosts():
     # Euro 2020: Wales v Switzerland was in Baku (the file says Cardiff); hosts are every venue country.
     results = res(("2021-06-12", "Wales", "Switzerland", "1", "1", "UEFA Euro", "Cardiff", "Wales", "FALSE"),
