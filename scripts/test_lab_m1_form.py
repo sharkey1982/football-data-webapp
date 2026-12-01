@@ -83,3 +83,22 @@ def test_changed_teams_flags_a_big_swing():
             d += timedelta(days=7)
     flagged = m1.changed_teams(ms, ms)
     assert flagged and all(m["s"] == 13 for m in flagged)
+
+
+def test_production_fit_reproduces_the_lab_variant():
+    import fit_dixon_coles as fdc
+    ms = t_ms = synthetic()
+    as_of = ms[-1]["d"]
+    lab = m1.fit(ms, as_of, 2, (0.5, 180.0, 1.0))
+    idx = lab[0]
+    keep = [m for m in t_ms if m["h"] in idx and m["a"] in idx]
+    hi = np.array([idx[m["h"]] for m in keep]); ai = np.array([idx[m["a"]] for m in keep])
+    hg = np.array([m["hg"] for m in keep], float); ag = np.array([m["ag"] for m in keep], float)
+    hs = np.array([m["hs"] for m in keep], float); as_ = np.array([m["as"] for m in keep], float)
+    wt = 0.5 ** (np.array([(as_of - m["d"]).days for m in keep], float) / 180.0)
+    x, ok, _, kappa = fdc.fit_sot_blend(hi, ai, hg, ag, hs, as_, wt, len(idx), 0.5)
+    assert ok and kappa > 0
+    n = len(idx)
+    att, dfn = x[:n] - x[:n].mean(), x[n:2 * n] - x[:n].mean()
+    assert np.allclose(att, lab[1], atol=1e-4) and np.allclose(dfn, lab[2], atol=1e-4)
+    assert abs(x[2 * n] - lab[3]) < 1e-4 and abs(x[2 * n + 1] - lab[4]) < 1e-3
