@@ -54,6 +54,25 @@ jobs:
             echo "Slot not covered (answer: ${R:0:200}); running."
           fi
 
+  # The Google Analytics copy rides on this on-time run (Chris, 1 Dec 2026:
+  # the stats email said "no real users"). ga-import's own GitHub cron
+  # starts 9-12 hours late or not at all, so the morning digest was reading
+  # a day copied before it had finished. Started here at about 06:00 UTC it
+  # lands before the 06:30 morning digest. ga-import's own cron stays as a
+  # fallback (a second run just re-upserts the same days).
+  ga:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the Google Analytics import
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ga-import.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   import:
     needs: gate
     if: needs.gate.outputs.skip != 'true'
