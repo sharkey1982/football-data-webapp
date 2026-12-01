@@ -49,6 +49,21 @@ export async function getEmailSubscribers(): Promise<EmailSubscriber[]> {
   return (data ?? []) as EmailSubscriber[];
 }
 
+/** Where admin emails go: notify_email if set, else the admin login's address (20261201130000). */
+export type AdminAddress = { notify_email: string | null; login_email: string | null };
+
+export async function getAdminAddress(): Promise<AdminAddress> {
+  const { data, error } = await rpc('admin_get_notify_email');
+  if (error) throw error;
+  return data as AdminAddress;
+}
+
+export async function setAdminAddress(email: string): Promise<AdminAddress> {
+  const { data, error } = await rpc('admin_set_notify_email', { p_email: email });
+  if (error) throw error;
+  return data as AdminAddress;
+}
+
 /** The next issue to the admin address; an FPL ID and club add "Your team". */
 export async function sendTestEmail(fplId: number | null = null, clubId: number | null = null): Promise<void> {
   const { error } = await rpc('email_admin_send_test', { p_fpl_id: fplId, p_club: clubId });

@@ -21,6 +21,7 @@ import {
 } from '../../lib/emailAdminApi';
 import { readPrefs } from '../../lib/myPrefs';
 import DailyDigestPanel from '../../components/admin/DailyDigestPanel';
+import AdminAddressPanel from '../../components/admin/AdminAddressPanel';
 
 const when = (t: string | null | undefined) =>
   t ? new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) : '—';
@@ -119,6 +120,7 @@ export default function EmailAdminPage() {
         <p className="text-sm text-ink-700">Sent before each FPL deadline: Thursday 18:00 UK for a Friday or Saturday deadline, otherwise 36 hours before.</p>
       </header>
       {error && <p role="alert" className="text-sm text-loss-700">Couldn&rsquo;t load: {error}</p>}
+      <AdminAddressPanel />
       {data && c && (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">

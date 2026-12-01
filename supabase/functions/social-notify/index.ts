@@ -8,6 +8,7 @@
 //   { kind: "breaker", reason }        automatic posting has stopped itself
 //   { kind: "test" }                   a one-off check that email works
 //   { kind: "email_failed", gw, ... }  the FPL weekly email had failures
+//   { kind: "new_subscriber", email, ... } someone confirmed the FPL email
 //   { kind: "daily_digest", send_id, mode, edition?, day, digest }
 //                                      the admin end-of-day site update
 //                                      (evening, 19:25 UK) or overnight
@@ -203,6 +204,16 @@ Deno.serve(async (req) => {
     html = `<p>The ${esc(String(body.send_kind ?? "weekly"))} send for GW${esc(String(body.gw ?? "?"))} went to <b>${Number(body.sent ?? 0)}</b> and failed for <b>${Number(body.failed ?? 0)}</b>.</p>
       <p>${esc(String(body.note ?? ""))}</p>
       <p>Details: <a href="https://fixtureshark.com/admin/email">fixtureshark.com/admin/email</a></p>`;
+  } else if (body?.kind === "new_subscriber") {
+    // A confirmed FPL email sign-up (public.email_confirm, 1 Dec 2026).
+    const yes = (b: unknown) => (b ? "yes" : "no");
+    const fpl = Number(body.fpl_entry_id) > 0
+      ? `<a href="https://fantasy.premierleague.com/entry/${Number(body.fpl_entry_id)}/history">${Number(body.fpl_entry_id)}</a>` : "none";
+    subject = `New FixtureShark subscriber (${Number(body.confirmed_total ?? 0)} on the list)`;
+    html = `<p><b>${esc(String(body.email ?? ""))}</b> confirmed the FPL email.</p>
+      <ul><li>Weekly email: yes</li><li>Late injury news: ${yes(body.late_news)}</li><li>Model v market: ${yes(body.football)}</li>
+      <li>FPL team: ${fpl}</li><li>Club: ${esc(String(body.club ?? "none"))}</li><li>Watchlist: ${Number(body.watchlist ?? 0)} players</li></ul>
+      <p>${Number(body.confirmed_total ?? 0)} confirmed in all. <a href="https://fixtureshark.com/admin/email">fixtureshark.com/admin/email</a></p>`;
   } else {
     return Response.json({ ok: false, reason: "unknown kind" });
   }
