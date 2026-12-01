@@ -75,7 +75,7 @@ import sys
 from datetime import date, timedelta
 
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import minimize, minimize_scalar
 from scipy.special import gammaln
 from supabase import create_client
 
@@ -86,6 +86,17 @@ from supabase import create_client
 # evidence in the same PR, then bump MODEL_VERSION. Every fit records it.
 # ---------------------------------------------------------------------------
 MODEL_VERSION = "dc_v1_1"  # dc_v1 + scoring-level gate (2026-09-23)
+
+# Shots-on-target blend per league (Model Lab M1_form_sot, passed 1 Dec 2026):
+# attack, defence and home advantage are fitted on
+#   y = (1 - w) x goals + w x kappa x shots on target
+# (kappa = the window's weighted goals per shot on target) by weighted Poisson
+# likelihood, then rho on the actual goals with those rates fixed. A steadier
+# measure of how well a team is playing than goals alone, so a club whose form
+# has changed shows it sooner. Leagues not listed keep the joint goals-only
+# Dixon-Coles fit (dc_v1_1). Matches without shots on target count on goals.
+SOT_BLEND = {"E0": 0.5}
+SOT_MODEL_VERSION = "dc_sot_v1"
 
 HALF_LIFE_DAYS = 180.0
 WINDOW_DAYS = 730  # "approximately the previous two years", matching the existing fit_run_id=2 window length
@@ -162,6 +173,41 @@ def negative_log_likelihood(params, home_idx, away_idx, home_goals, away_goals, 
 
     ll = weights * (np.log(tau) + log_poisson_home + log_poisson_away)
     return -np.sum(ll)
+
+
+def rates_nll(params, home_idx, away_idx, y_home, y_away, weights, n_teams):
+    """Weighted Poisson negative log-likelihood of real-valued targets (the shots blend), with its exact gradient.
+    Same rates as negative_log_likelihood: lambda_home = exp(ha + att_h - def_a), lambda_away = exp(att_a - def_h)."""
+    att, dfn, ha = params[:n_teams], params[n_teams:2 * n_teams], params[2 * n_teams]
+    eh = ha + att[home_idx] - dfn[away_idx]
+    ea = att[away_idx] - dfn[home_idx]
+    lh, la = np.exp(eh), np.exp(ea)
+    nll = -np.sum(weights * (y_home * eh - lh + y_away * ea - la))
+    gh, ga = weights * (y_home - lh), weights * (y_away - la)
+    g_att = np.bincount(home_idx, gh, n_teams) + np.bincount(away_idx, ga, n_teams)
+    g_def = -np.bincount(away_idx, gh, n_teams) - np.bincount(home_idx, ga, n_teams)
+    return nll, -np.concatenate([g_att, g_def, [gh.sum()]])
+
+
+def fit_sot_blend(home_idx, away_idx, home_goals, away_goals, home_sot, away_sot, weights, n_teams, w):
+    """M1 fit. Returns (params as negative_log_likelihood expects, converged, message)."""
+    has = np.isfinite(home_sot) & np.isfinite(away_sot)
+    kappa = float(np.sum(weights[has] * (home_goals[has] + away_goals[has])) / max(np.sum(weights[has] * (home_sot[has] + away_sot[has])), 1e-12))
+    y_home = np.where(has, (1 - w) * home_goals + w * kappa * np.nan_to_num(home_sot), home_goals)
+    y_away = np.where(has, (1 - w) * away_goals + w * kappa * np.nan_to_num(away_sot), away_goals)
+    x0 = np.concatenate([np.zeros(2 * n_teams), [0.25]])
+    bounds = [STRENGTH_BOUNDS] * (2 * n_teams) + [HOME_ADV_BOUNDS]
+    res = minimize(rates_nll, x0, args=(home_idx, away_idx, y_home, y_away, weights, n_teams), jac=True,
+                   method="L-BFGS-B", bounds=bounds, options={"maxiter": 5000, "ftol": 1e-12})
+    params = np.concatenate([res.x, [0.0]])
+
+    def rho_nll(rho):
+        params[-1] = rho
+        return negative_log_likelihood(params, home_idx, away_idx, home_goals, away_goals, weights, n_teams)
+
+    r = minimize_scalar(rho_nll, bounds=RHO_BOUNDS, method="bounded")
+    params[-1] = float(r.x)
+    return params, bool(res.success and r.success), f"{res.message}; rho: {getattr(r, 'message', '')}", kappa
 
 
 def previous_accepted_ratings(supabase, league_id, before=None):
@@ -354,6 +400,8 @@ def fit_league(supabase, league_code, dry_run, as_of=None):
         print(f"ERROR: no league found with code {league_code}", file=sys.stderr)
         sys.exit(1)
     league_id = league["league_id"]
+    sot_w = SOT_BLEND.get(league_code, 0.0)
+    model_version = SOT_MODEL_VERSION if sot_w > 0 else MODEL_VERSION
 
     if as_of is not None:
         if as_of >= date.today():
@@ -379,7 +427,7 @@ def fit_league(supabase, league_code, dry_run, as_of=None):
     window_start_date = window_end_date - timedelta(days=WINDOW_DAYS)
 
     def run_metadata():
-        meta = {"as_of_date": window_end_date.isoformat(), "is_retrofit": as_of is not None, "model_version": MODEL_VERSION}
+        meta = {"as_of_date": window_end_date.isoformat(), "is_retrofit": as_of is not None, "model_version": model_version}
         if fitted_at is not None:
             meta["fitted_at"] = fitted_at
         return meta
@@ -390,7 +438,8 @@ def fit_league(supabase, league_code, dry_run, as_of=None):
     while True:
         res = (
             supabase.table("matches")
-            .select("home_team_id, away_team_id, match_date, full_time_home_goals, full_time_away_goals")
+            .select("home_team_id, away_team_id, match_date, full_time_home_goals, full_time_away_goals, "
+                    "home_shots_on_target, away_shots_on_target")
             .eq("league_id", league_id)
             .gte("match_date", window_start_date.isoformat())
             .lte("match_date", window_end_date.isoformat())
@@ -470,23 +519,31 @@ def fit_league(supabase, league_code, dry_run, as_of=None):
     days_ago = np.array([(window_end_date - d).days for d in match_dates], dtype=float)
     weights = 0.5 ** (days_ago / HALF_LIFE_DAYS)
 
-    x0 = np.concatenate([np.zeros(n_teams), np.zeros(n_teams), [0.25], [-0.05]])
-    bounds = [STRENGTH_BOUNDS] * n_teams + [STRENGTH_BOUNDS] * n_teams + [HOME_ADV_BOUNDS] + [RHO_BOUNDS]
+    kappa = None
+    if sot_w > 0:
+        sot = lambda v: float(v) if v is not None else np.nan  # noqa: E731
+        home_sot = np.array([sot(m.get("home_shots_on_target")) for m in matches], dtype=float)
+        away_sot = np.array([sot(m.get("away_shots_on_target")) for m in matches], dtype=float)
+        x, converged, message, kappa = fit_sot_blend(home_idx, away_idx, home_goals, away_goals, home_sot, away_sot, weights, n_teams, sot_w)
+    else:
+        x0 = np.concatenate([np.zeros(n_teams), np.zeros(n_teams), [0.25], [-0.05]])
+        bounds = [STRENGTH_BOUNDS] * n_teams + [STRENGTH_BOUNDS] * n_teams + [HOME_ADV_BOUNDS] + [RHO_BOUNDS]
+        result = minimize(
+            negative_log_likelihood,
+            x0,
+            args=(home_idx, away_idx, home_goals, away_goals, weights, n_teams),
+            method="L-BFGS-B",
+            bounds=bounds,
+            options={"maxiter": 2000, "ftol": 1e-12},
+        )
+        x, converged, message = result.x, bool(result.success), str(result.message)
 
-    result = minimize(
-        negative_log_likelihood,
-        x0,
-        args=(home_idx, away_idx, home_goals, away_goals, weights, n_teams),
-        method="L-BFGS-B",
-        bounds=bounds,
-        options={"maxiter": 2000, "ftol": 1e-12},
-    )
-
-    raw_attack = result.x[0:n_teams].copy()
-    raw_defence = result.x[n_teams : 2 * n_teams].copy()
-    home_advantage = float(result.x[2 * n_teams])
-    rho = float(result.x[2 * n_teams + 1])
-    log_likelihood = float(-result.fun)
+    raw_attack = x[0:n_teams].copy()
+    raw_defence = x[n_teams : 2 * n_teams].copy()
+    home_advantage = float(x[2 * n_teams])
+    rho = float(x[2 * n_teams + 1])
+    # Always the Dixon-Coles likelihood of the actual goals, so fits stay comparable.
+    log_likelihood = float(-negative_log_likelihood(x, home_idx, away_idx, home_goals, away_goals, weights, n_teams))
 
     shift = -np.mean(raw_attack) if np.all(np.isfinite(raw_attack)) else 0.0
     attack = raw_attack + shift
@@ -502,8 +559,8 @@ def fit_league(supabase, league_code, dry_run, as_of=None):
             "away_ratio": float(np.sum(weights * pred_away) / np.sum(weights * away_goals)),
         }
     status, rejection_reason, warnings, checks = validate_fit(
-        converged=bool(result.success),
-        optimizer_message=str(result.message),
+        converged=converged,
+        optimizer_message=message,
         raw_attack=raw_attack,
         raw_defence=raw_defence,
         attack=attack,
@@ -529,11 +586,13 @@ def fit_league(supabase, league_code, dry_run, as_of=None):
         "decay_half_life_days": HALF_LIFE_DAYS,
         "as_of_date": window_end_date.isoformat(),
         "is_retrofit": as_of is not None,
-        "model_version": MODEL_VERSION,
+        "model_version": model_version,
+        "sot_blend": sot_w,
+        "goals_per_shot_on_target": kappa,
         "rho": rho,
         "home_advantage": home_advantage,
         "log_likelihood": log_likelihood,
-        "converged": bool(result.success),
+        "converged": converged,
         "matches_used": len(matches),
         "n_teams_fitted": n_teams,
         "n_teams_excluded_sparse": len(excluded_team_ids),
@@ -561,7 +620,7 @@ def fit_league(supabase, league_code, dry_run, as_of=None):
                 "home_advantage": home_advantage,
                 "decay_half_life_days": HALF_LIFE_DAYS,
                 "log_likelihood": log_likelihood,
-                "converged": bool(result.success),
+                "converged": converged,
                 "matches_used": len(matches),
                 "status": status,
                 "rejection_reason": rejection_reason,

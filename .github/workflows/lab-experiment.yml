@@ -117,7 +117,7 @@ on:
       job:
         description: Which job
         type: choice
-        options: [f1, e1, f4, p5, p2, nfl_n0, nfl_n1, fpl_scoring_verify, analysis_squad_variance, analysis_captain_partnerships, backtest_depth_floor, backtest_depth_ties, backtest_depth_recency, backtest_depth_cover, backtest_depth_deep_backup, d1, x1, l1, m1, p3, p3_check_data, analysis_transfer_captaincy, analysis_xg_vs_fdr]
+        options: [f1, e1, f4, p5, p2, nfl_n0, nfl_n1, fpl_scoring_verify, analysis_squad_variance, analysis_captain_partnerships, backtest_depth_floor, backtest_depth_ties, backtest_depth_recency, backtest_depth_cover, backtest_depth_deep_backup, d1, x1, l1, m1, m1_fit_dry_run, p3, p3_check_data, analysis_transfer_captaincy, analysis_xg_vs_fdr]
         default: f1
       open_holdout:
         description: "f1/e1/d1/x1/l1/m1/p3/f4/p5/p2/nfl_n1 only: score the sealed holdout (once only; p2 and nfl_n1 then score only the holdout)"
@@ -352,6 +352,19 @@ jobs:
           done
           ENCODED=$(tail -c 1500 /tmp/bt.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g' | sed 's/\r/%0D/g')
           if [ "$STATUS" -ne 0 ]; then echo "::error::$ENCODED"; fi
+          exit $STATUS
+      - name: M1 production fit dry run (Premier League, nothing written)
+        if: inputs.job == 'm1_fit_dry_run'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        shell: bash
+        run: |
+          set +e
+          python scripts/fit_dixon_coles.py --league-code E0 --dry-run > /tmp/fit.log 2>&1
+          STATUS=$?
+          grep -E '"(status|rejection_reason|model_version|sot_blend|goals_per_shot_on_target|rho|home_advantage|converged|matches_used|warnings)"|attack=' /tmp/fit.log | head -40 | while IFS= read -r line; do echo "::notice::${line}"; done
+          tail -5 /tmp/fit.log
           exit $STATUS
       - name: P3 (defensive contribution count model)
         if: inputs.job == 'p3' || inputs.job == 'p3_check_data'
