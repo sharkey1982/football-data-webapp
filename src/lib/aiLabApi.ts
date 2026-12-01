@@ -278,7 +278,7 @@ export function formatCost(usd: number | string | null | undefined): string {
 
 export const ASK_BATCH_NAME = 'Ask FixtureShark';
 export const ASK_MODEL = 'claude-sonnet-5';
-export const ASK_PROMPT = 'analyst_v2';
+export const ASK_PROMPT = 'analyst_v3';
 
 export async function getAskBatchId(): Promise<number | null> {
   const { data, error } = await db
@@ -311,7 +311,16 @@ export const TOOL_SOURCES: Record<string, { label: string; kind: 'data' | 'model
   compare_fixture_runs: { label: 'Fixture difficulty (FDR and FixtureShark goal models)', kind: 'model', to: '/fixtures' },
   best_fpl_combination: { label: 'FixtureShark projected points (best combination search)', kind: 'model', to: '/fpl' },
   compare_fpl_players: { label: 'FPL data and FixtureShark projections, side by side', kind: 'model', to: '/fpl' },
+  get_fpl_team: { label: 'Your FPL squad (FPL) with FixtureShark projections', kind: 'model', to: '/fpl/rate-my-team' },
+  fpl_transfer_options: { label: 'Transfer options by FixtureShark projected points', kind: 'model', to: '/fpl/rate-my-team' },
 };
+
+/** The question as sent: the FPL team ID, when given, goes in front so the
+ * assistant can load the squad (get_fpl_team, 1 Dec 2026). */
+export function withFplId(question: string, fplId: string): string {
+  const id = fplId.trim();
+  return /^\d{1,8}$/.test(id) ? `My FPL team ID is ${id}. ${question}` : question;
+}
 
 /** Distinct data sources an answer used, in the order first called. Name
  * look-ups and the final submit are plumbing, not sources. */

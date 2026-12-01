@@ -3,8 +3,8 @@
 //
 // Ask FixtureShark, admin-only trial (step 2 of the route in
 // docs/ai-lab/design.md). A plain question box over the AI Lab: the question
-// goes to the ai-lab-run Edge Function with the current prompt (analyst_v2)
-// and tools, the answer comes back with the data sources it used, and the
+// goes to the ai-lab-run Edge Function with the current prompt (analyst_v3)
+// and tools (ai_tools_v3: your own FPL team from the FPL ID box, 1 Dec 2026), the answer comes back with the data sources it used, and the
 // review form underneath is the same one the AI Lab uses, so marks land in
 // ai_human_reviews alongside the benchmark reviews.
 //
@@ -25,12 +25,16 @@ import {
   getBatchForReview,
   getRunDetail,
   sourcesUsed,
+  withFplId,
   type ReviewItem,
   type Review,
 } from '../../lib/aiLabApi';
+import { readStoredFplId, storeFplId } from '../../lib/fplIdStore';
 import { CreditPanel, Facts, ReviewForm, Section, Trace, when } from './aiLabParts';
 
 const EXAMPLES = [
+  'Who should I captain this gameweek?',
+  'Who is the weakest player in my team, and who should replace him?',
   'Which teams have the easiest fixtures over the next five gameweeks?',
   'Best pair of midfielders for £15m next gameweek?',
   'Saka or Palmer for the next three gameweeks?',
@@ -95,6 +99,7 @@ export default function AskFixtureSharkPage() {
   const [history, setHistory] = useState<ReviewItem[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [question, setQuestion] = useState('');
+  const [fplId, setFplId] = useState(() => (typeof window === 'undefined' ? '' : readStoredFplId()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -118,7 +123,8 @@ export default function AskFixtureSharkPage() {
     setBusy(true);
     setError(null);
     try {
-      const { run_id } = await askQuestion(q, batchId);
+      if (/^\d{1,8}$/.test(fplId.trim())) storeFplId(fplId.trim());
+      const { run_id } = await askQuestion(withFplId(q, fplId), batchId);
       if (batchId == null) {
         // No log batch yet: show this answer on its own.
         const d = await getRunDetail(run_id);
@@ -158,6 +164,12 @@ export default function AskFixtureSharkPage() {
       <CreditPanel refreshKey={history[0]?.run.run_id} />
 
       <Section title="Your question">
+        <label className="flex flex-wrap items-center gap-2 text-sm text-ink-700">
+          Your FPL team ID
+          <input value={fplId} onChange={(e) => setFplId(e.target.value.replace(/\D/g, '').slice(0, 8))} inputMode="numeric"
+            placeholder="e.g. 1234567" className="w-32 border border-chalk-300 rounded px-2 py-1 text-base" aria-label="Your FPL team ID" />
+          <span className="text-xs text-ink-500">Optional. Lets it answer about your own squad; remembered in this browser.</span>
+        </label>
         <label className="block">
           <span className="sr-only">Question</span>
           <textarea
