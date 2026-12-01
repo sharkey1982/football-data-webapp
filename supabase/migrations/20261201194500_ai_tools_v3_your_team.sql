@@ -95,11 +95,11 @@ revoke all on function private.ai_fpl_squad(bigint, int) from public, anon, auth
 -- ---------------------------------------------------------------- get_fpl_team
 create or replace function public.ai_tool_get_fpl_team(args jsonb)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare s jsonb; rows jsonb; lead jsonb; id bigint;
+declare s jsonb; rows jsonb; lead jsonb; v_id bigint;
 begin
-  begin id := (args->>'entry_id')::bigint; exception when others then id := null; end;
-  if id is null then return jsonb_build_object('error', 'Pass entry_id: the FPL team ID (the number in the team''s web address).'); end if;
-  s := private.ai_fpl_squad(id, (args->>'gameweeks')::int);
+  begin v_id := (args->>'entry_id')::bigint; exception when others then v_id := null; end;
+  if v_id is null then return jsonb_build_object('error', 'Pass entry_id: the FPL team ID (the number in the team''s web address).'); end if;
+  s := private.ai_fpl_squad(v_id, (args->>'gameweeks')::int);
   if s ? 'error' then return s; end if;
   rows := s->'rows';
   with r as (select x from jsonb_array_elements(rows) x)
@@ -135,15 +135,15 @@ $$;
 create or replace function public.ai_tool_fpl_transfer_options(args jsonb)
 returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare
-  s jsonb; id bigint; v_season bigint := public.fpl_current_season_id(); outp jsonb; budget numeric; lim int; n int; v_gw int; res jsonb;
+  s jsonb; v_id bigint; v_season bigint := public.fpl_current_season_id(); outp jsonb; budget numeric; lim int; n int; v_gw int; res jsonb;
   want text := lower(trim(coalesce(args->>'player_out', '')));
 begin
-  begin id := (args->>'entry_id')::bigint; exception when others then id := null; end;
-  if id is null then return jsonb_build_object('error', 'Pass entry_id: the FPL team ID.'); end if;
+  begin v_id := (args->>'entry_id')::bigint; exception when others then v_id := null; end;
+  if v_id is null then return jsonb_build_object('error', 'Pass entry_id: the FPL team ID.'); end if;
   if want = '' then return jsonb_build_object('error', 'Pass player_out: the player in the squad to sell.'); end if;
   n := least(greatest(coalesce((args->>'gameweeks')::int, 3), 1), 6);
   lim := least(greatest(coalesce((args->>'limit')::int, 5), 1), 10);
-  s := private.ai_fpl_squad(id, n);
+  s := private.ai_fpl_squad(v_id, n);
   if s ? 'error' then return s; end if;
   v_gw := (s->>'next_gameweek')::int;
 
