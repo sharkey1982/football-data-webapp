@@ -35,6 +35,20 @@ export async function getEmailAdmin(): Promise<EmailAdmin> {
   return data as EmailAdmin;
 }
 
+/** One sign-up, with what they signed up for (admin only; 20261201090000_email_subscribers_admin.sql). */
+export type EmailSubscriber = {
+  subscriber_id: number; email: string; status: 'pending' | 'confirmed' | 'unsubscribed';
+  weekly: boolean; late_news: boolean; football: boolean;
+  fpl_entry_id: number | null; club: string | null; watchlist: string[]; late_news_sent: number;
+  created_at: string; confirmed_at: string | null; unsubscribed_at: string | null;
+};
+
+export async function getEmailSubscribers(): Promise<EmailSubscriber[]> {
+  const { data, error } = await rpc('get_email_subscribers_admin');
+  if (error) throw error;
+  return (data ?? []) as EmailSubscriber[];
+}
+
 /** The next issue to the admin address; an FPL ID and club add "Your team". */
 export async function sendTestEmail(fplId: number | null = null, clubId: number | null = null): Promise<void> {
   const { error } = await rpc('email_admin_send_test', { p_fpl_id: fplId, p_club: clubId });
