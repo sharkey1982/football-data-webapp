@@ -88,6 +88,12 @@ name: Model Lab
 #   position. Tuning GW2-8, validation GW9-10; with open_holdout, GW11 once.
 #   Writes lab_scorings and analysis_results (lab_l1_last_xi).
 #
+# m1: experiment M1_form_sot (registered 1 Dec): Premier League Dixon-Coles
+#   rated on a blend of goals and shots on target, with the recency half-life
+#   and the weight of earlier seasons varied (40 variants). Tuning 2019/20-
+#   2023/24, validation 2024/25; with open_holdout, 2025/26 + 2026/27 to
+#   29 Nov once. Writes lab_scorings and analysis_results (lab_m1_form).
+#
 # p3: experiment P3_defcon_count (registered 30 Oct): defensive contribution
 #   from a negative binomial count model with the real threshold v the
 #   production formula and a naive season hit rate. 2025/26 from the vaastav
@@ -111,10 +117,10 @@ on:
       job:
         description: Which job
         type: choice
-        options: [f1, e1, f4, p5, p2, nfl_n0, nfl_n1, fpl_scoring_verify, analysis_squad_variance, analysis_captain_partnerships, backtest_depth_floor, backtest_depth_ties, backtest_depth_recency, backtest_depth_cover, backtest_depth_deep_backup, d1, x1, l1, p3, p3_check_data, analysis_transfer_captaincy, analysis_xg_vs_fdr]
+        options: [f1, e1, f4, p5, p2, nfl_n0, nfl_n1, fpl_scoring_verify, analysis_squad_variance, analysis_captain_partnerships, backtest_depth_floor, backtest_depth_ties, backtest_depth_recency, backtest_depth_cover, backtest_depth_deep_backup, d1, x1, l1, m1, p3, p3_check_data, analysis_transfer_captaincy, analysis_xg_vs_fdr]
         default: f1
       open_holdout:
-        description: "f1/e1/d1/x1/l1/p3/f4/p5/p2/nfl_n1 only: score the sealed holdout (once only; p2 and nfl_n1 then score only the holdout)"
+        description: "f1/e1/d1/x1/l1/m1/p3/f4/p5/p2/nfl_n1 only: score the sealed holdout (once only; p2 and nfl_n1 then score only the holdout)"
         type: boolean
         default: false
 
@@ -324,6 +330,24 @@ jobs:
           STATUS=${PIPESTATUS[0]}
           # Logs can't be read from a cloud session; annotations can (split so none is cut).
           grep -E "^(split sizes|chosen|tuning|validation|holdout|PASS|FAIL|Saved|GW)" /tmp/bt.log | while IFS= read -r line; do
+            for ((i=0; i<${#line}; i+=3500)); do echo "::notice::${line:$i:3500}"; done
+          done
+          ENCODED=$(tail -c 1500 /tmp/bt.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g' | sed 's/\r/%0D/g')
+          if [ "$STATUS" -ne 0 ]; then echo "::error::$ENCODED"; fi
+          exit $STATUS
+      - name: M1 (match model on goals + shots on target, recency)
+        if: inputs.job == 'm1'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        shell: bash
+        run: |
+          set +e
+          (cd scripts && python -m pytest -q -p no:cacheprovider test_lab_m1_form.py) 2>&1 | tail -3 | tee /tmp/bt.log
+          python scripts/lab_m1_form.py ${{ inputs.open_holdout && '--open-holdout' || '' }} 2>&1 | tee -a /tmp/bt.log
+          STATUS=${PIPESTATUS[0]}
+          # Logs can't be read from a cloud session; annotations can (split so none is cut).
+          grep -E "^([0-9]+ matches|tuning|chosen|validation|holdout|RULE|Spurs|Saved|season)" /tmp/bt.log | while IFS= read -r line; do
             for ((i=0; i<${#line}; i+=3500)); do echo "::notice::${line:$i:3500}"; done
           done
           ENCODED=$(tail -c 1500 /tmp/bt.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g' | sed 's/\r/%0D/g')
