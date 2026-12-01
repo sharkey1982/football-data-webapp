@@ -22,7 +22,8 @@ import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 // v2 (11 Oct 2026): ranking tools (compare_fixture_runs, best_fpl_combination,
 // compare_fpl_players), so comparisons are computed rather than done by the model.
-const TOOLSET_VERSION = "ai_tools_v2";
+// v3 (1 Dec 2026): the user's own FPL team (get_fpl_team, fpl_transfer_options).
+const TOOLSET_VERSION = "ai_tools_v3";
 const MAX_ROUNDS = 8;
 // The model's thinking counts against max_tokens (see evals/fpl incidents, 11 Oct).
 const MAX_TOKENS = 8000;
@@ -75,6 +76,10 @@ const TOOLS: ToolSpec[] = [
     parameters: { type: "object", properties: { max_total_price: { type: "number", description: "Total budget in £m (required)" }, count: int("2 or 3, default 2"), position: { type: "string", enum: ["GK", "DEF", "MID", "FWD"] }, gameweek: int("Starting gameweek; default next"), gameweeks: int("How many gameweeks to sum, default 1, max 6") }, required: ["max_total_price"] } },
   { name: "compare_fpl_players", description: "Compare 2-6 named FPL players side by side: projected points, minutes, start probability, xG and xA (model estimates) and season points, price and status (FPL data), with a leaders object naming who is highest on each. Use this whenever the answer says one player is highest, best or most likely on anything.",
     parameters: { type: "object", properties: { players: { type: "array", items: { type: "string" }, description: "2-6 player names" }, gameweek: int("Starting gameweek; default next"), gameweeks: int("How many gameweeks to sum, default 1, max 6") }, required: ["players"] } },
+  { name: "get_fpl_team", description: "A manager's own FPL squad by FPL team ID, as it stood at the last deadline: each player's position, starting or bench, captain, current and selling price, FPL status and news, FixtureShark projected points for the next gameweek and over N gameweeks, start probability and next fixtures, plus the bank and a leaders object (best captain, lowest projected starters, bench players projected above a starter, flagged players). Use this first for any question about 'my team'.",
+    parameters: { type: "object", properties: { entry_id: int("The FPL team ID (the number in the team's web address)"), gameweeks: int("How many gameweeks to sum projections over, default 1, max 6") }, required: ["entry_id"] } },
+  { name: "fpl_transfer_options", description: "The best same-position replacements for one player in the manager's squad that the manager can afford (that player's selling price plus the bank), not already owned and keeping at most 3 per club, ranked by FixtureShark projected points over N gameweeks, with the gain over the player sold. Use this for any 'who should I buy/sell' question.",
+    parameters: { type: "object", properties: { entry_id: int("The FPL team ID"), player_out: str("The player in the squad to sell"), gameweeks: int("Gameweeks to compare over, default 3, max 6"), limit: int("How many options, default 5, max 10") }, required: ["entry_id", "player_out"] } },
 ];
 const DEFAULT_LIMITS: Record<string, number> = { get_fixtures: 5, get_results: 10, get_fpl_players: 10, get_fpl_projections: 10, get_tv_listings: 5 };
 
@@ -246,7 +251,7 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => ({}));
   const model: string = body.model ?? DEFAULT_MODEL;
-  const promptId: string = body.prompt_id ?? "analyst_v2";
+  const promptId: string = body.prompt_id ?? "analyst_v3";
   const cfg = MODELS[model];
   if (!cfg) return json({ error: `Unknown model ${model}. Known: ${Object.keys(MODELS).join(", ")}` }, 400);
   const provider = PROVIDERS[cfg.provider];
