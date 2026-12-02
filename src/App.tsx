@@ -25,6 +25,7 @@ const EmailManagePage = lazy(() => import('./pages/email/EmailPages').then((m) =
 const EmailLandingPage = lazy(() => import('./pages/email/EmailLandingPage'));
 const TvGuidePage = lazy(() => import('./pages/football/TvGuidePage'));
 const TodayPage = lazy(() => import('./pages/TodayPage'));
+const AskPage = lazy(() => import('./pages/AskPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const FinanceIndexPage = lazy(() => import('./pages/FinanceIndexPage'));
 const TeamExplorer = lazy(() => import('./pages/TeamExplorer'));
@@ -226,6 +227,14 @@ export default function App() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <TodayPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="ask"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <AskPage />
               </Suspense>
             }
           />

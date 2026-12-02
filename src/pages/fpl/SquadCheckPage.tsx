@@ -35,6 +35,7 @@ import {
 } from '../../lib/squadCheck';
 import { friendlyError } from '../../lib/errorMessage';
 import { readStoredFplId as readStoredId, storeFplId as storeId } from '../../lib/fplIdStore';
+import AskBox from '../../components/AskBox';
 
 const HORIZONS = [1, 5, 10];
 const MIN_GAINS = [0.5, 1, 2, 3, 5];
@@ -392,6 +393,8 @@ export default function SquadCheckPage() {
           </section>
         </>
       )}
+      {/* Ask the Shark about your team (2 Dec 2026): it uses the FPL ID saved here. */}
+      <AskBox placeholder="e.g. Who should I sell this week?" suggestions={['Who should I captain?', 'Who is the weakest player in my team, and who should replace him?']} />
     </article>
   );
 }

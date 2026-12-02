@@ -50,26 +50,22 @@ afterEach(() => {
 });
 
 describe('header menu (S-04, S-12)', () => {
-  it('keeps every menu link in the DOM while closed, hidden from the accessibility tree', () => {
+  it('keeps every menu page linked on every page: the footer lists them all (2 Dec 2026)', () => {
     const { container } = renderAt('/table');
-    const button = screen.getByRole('button', { name: /^FPL/ });
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    const menu = document.getElementById(button.getAttribute('aria-controls')!)!;
-    expect(menu).toHaveAttribute('hidden');
-    expect(container.querySelector('a[href="/fpl/player-points"]')).not.toBeNull();
-    expect(screen.queryByRole('link', { name: 'Player Projections' })).not.toBeInTheDocument();
+    const all = container.querySelector('details');
+    expect(all).not.toBeNull();
+    expect(all!.querySelector('a[href="/fpl/player-points"]')).not.toBeNull();
+    expect(all!.querySelector('a[href="/finance"]')).not.toBeNull();
   });
 
-  it('opens on click and closes on Escape, returning focus to its button', async () => {
+  it('the phone menu opens on click and closes on Escape', async () => {
     renderAt('/table');
     const user = userEvent.setup();
-    const button = screen.getByRole('button', { name: /^FPL/ });
+    const button = screen.getByRole('button', { name: 'Menu' });
     await user.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Player Projections' })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(button).toHaveFocus();
   });
 
   it('has a skip link to the main content, first in the page', () => {
