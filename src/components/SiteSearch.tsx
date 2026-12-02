@@ -15,7 +15,7 @@ import { askPath, looksLikeQuestion } from '../lib/askApi';
 
 const ASK = 'ask';
 
-export default function SiteSearch({ onDone, autoFocus = false, className = '' }: { onDone?: () => void; autoFocus?: boolean; className?: string }) {
+export default function SiteSearch({ onDone, autoFocus = false, className = '', variant = 'dark' }: { onDone?: () => void; autoFocus?: boolean; className?: string; variant?: 'dark' | 'light' }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [entities, setEntities] = useState<SearchHit[]>([]);
@@ -106,14 +106,18 @@ export default function SiteSearch({ onDone, autoFocus = false, className = '' }
           aria-controls={listId}
           aria-autocomplete="list"
           maxLength={200}
-          className="w-full rounded border border-pitch-700 bg-pitch-800 px-3 py-1.5 text-sm text-chalk-100 placeholder:text-chalk-300/70 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          className={
+            variant === 'light'
+              ? 'w-full rounded-xl border-0 bg-chalk-200 px-3.5 py-3 text-base text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-pitch-800'
+              : 'w-full rounded-lg border-0 bg-pitch-600 px-3 py-1.5 text-sm text-chalk-100 placeholder:text-chalk-300 focus:outline-none focus:ring-2 focus:ring-amber-500'
+          }
         />
       </form>
       {open && rows.length > 0 && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-full mt-1 z-30 max-h-[70vh] overflow-y-auto rounded border border-chalk-300 bg-white py-1 text-sm text-ink-900 shadow-lg min-w-[16rem]"
+          className="absolute left-0 right-0 top-full mt-1 z-30 max-h-[70vh] overflow-y-auto rounded-xl border border-chalk-300 bg-white py-1 text-sm text-ink-900 shadow-lg min-w-[16rem]"
         >
           {rows.map((h, i) => (
             <li key={`${h.kind}:${h.path}`} role="option" aria-selected={i === active}>

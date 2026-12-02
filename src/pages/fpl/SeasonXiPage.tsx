@@ -238,7 +238,7 @@ export default function SeasonXiPage() {
                 style={{
                   width: 'clamp(2rem, 7vw, 2.6rem)',
                   height: 'clamp(2rem, 7vw, 2.6rem)',
-                  backgroundColor: `rgba(227, 180, 85, ${0.3 + (p.total_points / maxPts) * 0.7})`,
+                  backgroundColor: `rgba(61, 220, 132, ${0.3 + (p.total_points / maxPts) * 0.7})`,
                 }}
               >
                 <span className="font-mono text-[0.65rem] text-ink-900 font-medium tabular-nums">{p.total_points}</span>

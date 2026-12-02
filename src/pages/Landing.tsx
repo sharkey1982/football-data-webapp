@@ -149,7 +149,7 @@ export default function Landing() {
       {personal && <MyHome prefs={prefs} />}
     <div className="rounded-xl bg-pitch-950 border border-pitch-700 p-4 sm:p-10 space-y-5 sm:space-y-8">
       <div>
-        <Heading className="font-display uppercase tracking-wide text-3xl sm:text-6xl text-amber-400 glow-amber leading-tight">Pick your side.</Heading>
+        <Heading className="font-display font-black tracking-tight text-4xl sm:text-6xl text-chalk-100 leading-none">Pick your side.</Heading>
         <p className="text-chalk-300 mt-3 sm:mt-4 max-w-prose text-base sm:text-lg">
           {/* Answer-first and dated (AI search audit, 1 Nov 2026): the sentence a
               search engine or chatbot can quote about what the site is. */}
@@ -161,7 +161,7 @@ export default function Landing() {
       <Link
         to="/today"
         data-testid="home-today"
-        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 min-h-11 rounded-xl border-2 border-amber-500 bg-pitch-900 px-4 py-3 sm:px-5 hover:bg-pitch-800 hover:shadow-[0_0_30px_rgba(227,180,85,0.25)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 min-h-11 rounded-xl border-2 border-amber-500 bg-pitch-900 px-4 py-3 sm:px-5 hover:bg-pitch-800 hover:shadow-[0_0_30px_rgba(61,220,132,0.25)] transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
       >
         <span>
           <span className="block font-display uppercase tracking-wide text-xl sm:text-2xl text-amber-400">Today</span>
@@ -179,7 +179,7 @@ export default function Landing() {
             <Link
               key={t.to}
               to={t.to}
-              className={`${TILE} sm:min-h-[12rem] border-pitch-700 bg-pitch-900 hover:border-amber-500 hover:bg-pitch-800 hover:shadow-[0_0_30px_rgba(227,180,85,0.25)]`}
+              className={`${TILE} sm:min-h-[12rem] border-pitch-700 bg-pitch-900 hover:border-amber-500 hover:bg-pitch-800 hover:shadow-[0_0_30px_rgba(61,220,132,0.25)]`}
             >
               <TileBody tile={t} />
             </Link>

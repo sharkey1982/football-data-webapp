@@ -59,7 +59,7 @@ function RoadMap({ d }: { d: RoadTrips }) {
             Home stadium, sized by miles
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block w-2.5 h-2.5 rounded-full bg-pitch-700" style={{ boxShadow: '0 0 0 3px #d4a03c' }} />
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-pitch-700" style={{ boxShadow: '0 0 0 3px #3ddc84' }} />
             Plays abroad this season
           </span>
         </div>
@@ -82,7 +82,7 @@ function RoadMap({ d }: { d: RoadTrips }) {
                   width: 2 * r,
                   height: 2 * r,
                   background: 'rgba(38,92,67,0.78)',
-                  boxShadow: t.abroad.length ? '0 0 0 3px #d4a03c' : '0 0 0 2px #ffffff',
+                  boxShadow: t.abroad.length ? '0 0 0 3px #3ddc84' : '0 0 0 2px #ffffff',
                 }}
               />
             );

@@ -39,7 +39,7 @@ function ShareCell({ v, cls }: { v: number | null | undefined; cls: string }) {
   const a = Math.max(0.06, Math.min(1, v));
   return (
     <td className={`px-1 py-1 text-center ${cls}`}>
-      <span className="inline-block w-10 rounded text-[11px] font-mono tabular-nums py-0.5" style={{ backgroundColor: `rgba(27, 67, 50, ${a.toFixed(2)})`, color: v >= 0.5 ? '#f2f0e6' : '#14171a' }}>
+      <span className="inline-block w-10 rounded text-[11px] font-mono tabular-nums py-0.5" style={{ backgroundColor: `rgba(10, 107, 52, ${a.toFixed(2)})`, color: v >= 0.5 ? '#f2f0e6' : '#14171a' }}>
         {Math.round(v * 100)}
       </span>
     </td>

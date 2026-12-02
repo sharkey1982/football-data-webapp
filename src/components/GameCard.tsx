@@ -60,7 +60,7 @@ export function GameCard({ game }: { game: BeatTheSharkGame }) {
   return (
     <a
       href={game.href}
-      className="group block border-2 border-amber-500/60 hover:border-amber-400 rounded-lg bg-pitch-900 hover:bg-pitch-800 p-4 sm:p-6 transition-all hover:shadow-[0_0_30px_rgba(227,180,85,0.25)]"
+      className="group block border-2 border-amber-500/60 hover:border-amber-400 rounded-lg bg-pitch-900 hover:bg-pitch-800 p-4 sm:p-6 transition-all hover:shadow-[0_0_30px_rgba(61,220,132,0.25)]"
     >
       <p className="font-mono text-xs text-amber-400 uppercase tracking-widest">{game.kicker}</p>
       <h2 className="font-display uppercase tracking-wide text-2xl sm:text-3xl text-chalk-100 group-hover:text-amber-400 transition-colors mt-1">

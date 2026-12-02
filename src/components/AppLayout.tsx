@@ -199,10 +199,19 @@ function NavDropdown({ group }: { group: NavGroup }) {
 // Only the headings: URLs, hub titles and breadcrumbs keep their full names.
 const MENU_LABEL = { football: 'Club', fpl: 'FPL', nfl: 'NFL', tennis: 'Tennis', international: 'Intnl' } as const;
 const SECTION_KEYS = ['football', 'fpl', 'nfl', 'tennis', 'international'] as const;
+// Two to four words under each section in the phone menu (Chris, 2 Dec 2026:
+// "Bit too much text on these menu options").
+const MENU_TAG = {
+  football: 'Results, tables, predictions',
+  fpl: 'Projections, your team',
+  nfl: 'Results, fantasy points',
+  tennis: 'ATP and WTA results',
+  international: 'Every nation since 1872',
+} as const;
 
 /** One page in the row of a section's pages under the header. */
 function SectionLink({ item, on }: { item: NavItem; on: boolean }) {
-  const cls = `block rounded px-2 py-1 transition-colors ${on ? 'bg-pitch-800 text-chalk-100' : 'text-ink-700 hover:bg-chalk-300 hover:text-ink-900'}`;
+  const cls = `block px-1 py-2.5 border-b-[3px] transition-colors ${on ? 'border-amber-500 text-ink-900 font-semibold' : 'border-transparent text-ink-500 hover:text-ink-900'}`;
   // The games are their own site behind a proxy: a plain <a>.
   if (item.external) return <a href={String(item.to)} className={cls}>{item.label}</a>;
   return (
@@ -489,11 +498,11 @@ export default function AppLayout() {
           link straight to their landing pages (no dropdowns), a search box,
           Ask the Shark, and on a phone a menu with the search at the top.
           A section's own pages are in the row under the header. */}
-      <header className="bg-pitch-900 text-chalk-100 border-b-4 border-amber-500">
+      <header className="bg-pitch-900 text-chalk-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 sm:gap-3">
-          <NavLink to="/" className="flex items-baseline gap-2 hover:opacity-90 transition-opacity shrink-0 mr-1">
-            <span className="font-display uppercase tracking-wide text-xl sm:text-2xl font-semibold">
-              FixtureShark
+          <NavLink to="/" aria-label="FixtureShark home" className="flex items-baseline gap-2 hover:opacity-90 transition-opacity shrink-0 mr-1">
+            <span className="font-display font-black tracking-tight text-xl sm:text-2xl lowercase">
+              fixture<span className="text-amber-500">shark</span>
             </span>
             <span className="hidden 2xl:inline font-mono text-xs text-amber-400 tracking-widest uppercase">
               Results &amp; Predictions
@@ -505,7 +514,7 @@ export default function AppLayout() {
               <li>
                 <NavLink
                   to="/today"
-                  className={({ isActive }) => `flex items-center px-2.5 py-1.5 rounded transition-colors text-sm font-semibold ${isActive ? 'bg-amber-500 text-ink-900' : 'text-amber-400 hover:bg-pitch-700 hover:text-chalk-100'}`}
+                  className={({ isActive }) => `flex items-center px-2.5 py-1.5 rounded transition-colors text-sm font-semibold ${isActive ? 'text-amber-400' : 'text-chalk-200 hover:text-chalk-100'}`}
                 >
                   Today
                 </NavLink>
@@ -516,7 +525,7 @@ export default function AppLayout() {
                     to={key === 'international' && womenSide ? '/international/women' : THEMES[key].hubPath}
                     title={THEMES[key].intro}
                     aria-current={sectionKey === key ? 'true' : undefined}
-                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded transition-colors ${sectionKey === key ? 'bg-amber-500 text-ink-900' : 'text-chalk-200 hover:bg-pitch-700 hover:text-chalk-100'}`}
+                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded transition-colors font-semibold ${sectionKey === key ? 'text-amber-400' : 'text-chalk-200 hover:text-chalk-100'}`}
                   >
                     {MENU_LABEL[key]}
                     {THEMES[key].beta && <BetaChip />}
@@ -538,20 +547,28 @@ export default function AppLayout() {
           <Link
             to="/ask"
             title="Ask the Shark: questions answered from FixtureShark's data"
-            className={`ml-auto md:ml-0 shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${location.pathname === '/ask' ? 'bg-amber-400 text-ink-900' : 'bg-amber-500 text-ink-900 hover:bg-amber-400'}`}
+            className={`ml-auto md:ml-0 shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-bold transition-colors ${location.pathname === '/ask' ? 'bg-amber-400 text-ink-900' : 'bg-amber-500 text-ink-900 hover:bg-amber-400'}`}
           >
             Ask
           </Link>
+          {/* My and Updates in the bar (Chris, 2 Dec 2026), short on a phone. */}
           <NavLink
             to="/my"
             title="My preferences"
-            className={({ isActive }) => `hidden lg:flex shrink-0 items-center px-2.5 py-1.5 rounded transition-colors text-sm font-medium ${isActive ? 'bg-amber-500 text-ink-900' : 'text-chalk-200 hover:bg-pitch-700 hover:text-chalk-100'}`}
+            className={({ isActive }) => `shrink-0 px-1.5 py-1.5 rounded text-sm font-semibold transition-colors ${isActive ? 'text-amber-400' : 'text-chalk-100 hover:text-amber-400'}`}
           >
             My
           </NavLink>
+          <NavLink
+            to="/email"
+            title="Get updates by email"
+            className={({ isActive }) => `shrink-0 px-1.5 py-1.5 rounded text-sm font-semibold transition-colors ${isActive ? 'text-amber-400' : 'text-chalk-100 hover:text-amber-400'}`}
+          >
+            Updates
+          </NavLink>
           <button
             type="button"
-            className="lg:hidden shrink-0 rounded border border-pitch-700 px-2.5 py-1 text-lg leading-none text-chalk-100 hover:bg-pitch-700"
+            className="lg:hidden shrink-0 rounded-lg bg-pitch-600 px-2.5 py-1.5 text-lg leading-none text-chalk-100 hover:bg-pitch-700"
             aria-label="Menu"
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
@@ -561,48 +578,38 @@ export default function AppLayout() {
           </button>
         </div>
         {menuOpen && (
-          <div id="mobile-menu" className="lg:hidden border-t border-pitch-700 bg-white text-ink-900 shadow-lg">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 space-y-3">
-              <div className="rounded bg-pitch-900 p-2">
-                <SiteSearch onDone={() => setMenuOpen(false)} />
-              </div>
-              <ul className="divide-y divide-chalk-200">
-                <li>
-                  <Link to="/today" className="block py-2">
-                    <strong className="font-semibold">Today</strong>
-                    <span className="block text-sm text-ink-500">Every game today, UK TV, the FPL deadline and team news</span>
-                  </Link>
-                </li>
-                {SECTION_KEYS.map((key) => (
-                  <li key={key}>
-                    <Link to={key === 'international' && womenSide ? '/international/women' : THEMES[key].hubPath} className="block py-2" aria-current={sectionKey === key ? 'true' : undefined}>
-                      <strong className="font-semibold">{THEMES[key].title}</strong>
-                      {THEMES[key].beta && <BetaChip className="ml-1" />}
-                      <span className="block text-sm text-ink-500">{THEMES[key].intro}</span>
+          <div id="mobile-menu" className="lg:hidden bg-white text-ink-900 shadow-lg">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+              <SiteSearch onDone={() => setMenuOpen(false)} variant="light" />
+              <ul className="mt-2">
+                {[
+                  { to: '/today', title: 'Today', tag: 'Games, TV, deadline' },
+                  ...SECTION_KEYS.map((key) => ({ to: key === 'international' && womenSide ? '/international/women' : THEMES[key].hubPath, title: key === 'fpl' ? 'FPL' : THEMES[key].title, tag: MENU_TAG[key], beta: THEMES[key].beta, key })),
+                ].map((row) => (
+                  <li key={row.to} className="border-b border-chalk-200">
+                    <Link to={row.to} className="flex items-baseline justify-between gap-3 py-3" aria-current={'key' in row && sectionKey === row.key ? 'true' : undefined}>
+                      <strong className={`font-display text-lg font-extrabold ${'key' in row && sectionKey === row.key ? 'text-pitch-800' : ''}`}>
+                        {row.title}
+                        {'beta' in row && row.beta && <BetaChip className="ml-1.5 align-middle" />}
+                      </strong>
+                      <span className="text-sm text-ink-500 text-right">{row.tag}</span>
                     </Link>
                   </li>
                 ))}
-                <li>
-                  <a href={BEAT_THE_SHARK.football.href} className="block py-2">
-                    <strong className="font-semibold">Play</strong>
-                    <span className="block text-sm text-ink-500">Beat the Shark: football, NFL, tennis, blackjack and poker</span>
+                <li className="border-b border-chalk-200">
+                  <a href={BEAT_THE_SHARK.football.href} className="flex items-baseline justify-between gap-3 py-3">
+                    <strong className="font-display text-lg font-extrabold">Play</strong>
+                    <span className="text-sm text-ink-500">Beat the Shark games</span>
                   </a>
                 </li>
-                <li>
-                  <Link to="/ask" className="block py-2">
-                    <strong className="font-semibold">Ask the Shark</strong>
-                    <span className="block text-sm text-ink-500">Football and FPL questions answered from the data</span>
-                  </Link>
-                </li>
               </ul>
-              <ul className="flex flex-wrap gap-x-5 gap-y-1 border-t border-chalk-300 pt-3 text-sm">
-                <li><Link to="/my" className="underline underline-offset-2">My preferences</Link></li>
-                <li><Link to="/email" className="underline underline-offset-2">Get updates</Link></li>
+              <ul className="flex flex-wrap gap-x-5 gap-y-1 pt-3 text-sm">
                 {isAdmin ? (
-                  <li><Link to="/admin/traffic" className="underline underline-offset-2">Admin</Link></li>
+                  <li><Link to="/admin/traffic" className="underline underline-offset-2 text-ink-700">Admin</Link></li>
                 ) : (
-                  <li><Link to="/login" className="underline underline-offset-2">Sign in</Link></li>
+                  <li><Link to="/login" className="underline underline-offset-2 text-ink-700">Sign in</Link></li>
                 )}
+                <li><Link to="/privacy" className="underline underline-offset-2 text-ink-700">Privacy</Link></li>
               </ul>
             </div>
           </div>
@@ -611,9 +618,9 @@ export default function AppLayout() {
       {/* The section's own pages (Chris, 2 Dec 2026: "fewer menu items that
           link to pages that then direct users to the submenu items"). */}
       {sectionGroup && (
-        <nav aria-label={`${sectionGroup.label} pages`} className="border-b border-chalk-300 bg-chalk-200">
+        <nav aria-label={`${sectionGroup.label} pages`} className="border-b border-chalk-300 bg-white">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <ul className="flex items-center gap-1 overflow-x-auto whitespace-nowrap py-1.5 text-sm [scrollbar-width:thin]">
+            <ul className="flex items-center gap-4 overflow-x-auto whitespace-nowrap text-sm [scrollbar-width:none]">
               {sectionGroup.items?.map((item) => (
                 <li key={item.label}>
                   <SectionLink item={item} on={sectionOn(item)} />
@@ -622,13 +629,13 @@ export default function AppLayout() {
               {sectionGroup.sections?.map((sec) => (
                 <li key={sec.label} className="flex items-center gap-1">
                   {sec.to ? (
-                    <Link to={sec.to} className="ml-2 font-mono text-[0.65rem] uppercase tracking-widest text-amber-700 hover:text-ink-900">
+                    <Link to={sec.to} className="ml-2 text-[0.7rem] font-bold uppercase tracking-wider text-pitch-800 hover:text-ink-900">
                       {sec.label}
                     </Link>
                   ) : (
-                    <span className="ml-2 font-mono text-[0.65rem] uppercase tracking-widest text-amber-700">{sec.label}</span>
+                    <span className="ml-2 text-[0.7rem] font-bold uppercase tracking-wider text-pitch-800">{sec.label}</span>
                   )}
-                  <ul className="flex items-center gap-1">
+                  <ul className="flex items-center gap-4">
                     {sec.items.map((item) => (
                       <li key={item.label}>
                         <SectionLink item={item} on={sectionOn(item)} />

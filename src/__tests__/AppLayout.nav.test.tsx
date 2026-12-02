@@ -48,7 +48,7 @@ function renderAt(path: string) {
 const main = () => screen.getByRole('navigation', { name: 'Main navigation' });
 // The row of a section's own pages under the header (2 Dec 2026).
 const row = () => screen.queryByRole('navigation', { name: /pages$/ });
-const lit = (el: HTMLElement) => el.className.includes('bg-pitch-800');
+const lit = (el: HTMLElement) => el.getAttribute('aria-current') === 'page' || el.className.includes('border-amber-500');
 
 describe('AppLayout main nav', () => {
   beforeEach(() => {
@@ -235,8 +235,10 @@ describe('AppLayout main nav', () => {
     expect(burger).toHaveAttribute('aria-expanded', 'true');
     const panel = within(document.getElementById('mobile-menu')!);
     expect(panel.getByRole('combobox', { name: 'Search FixtureShark' })).toBeInTheDocument();
-    expect(panel.getByRole('link', { name: /Fantasy Premier League/ })).toHaveAttribute('href', '/fpl/start');
-    expect(panel.getByRole('link', { name: /Ask the Shark/ })).toHaveAttribute('href', '/ask');
+    expect(panel.getByRole('link', { name: /^FPL/ })).toHaveAttribute('href', '/fpl/start');
+    // Ask, My and Updates are in the bar itself (2 Dec 2026).
+    expect(screen.getByRole('link', { name: 'Updates' })).toHaveAttribute('href', '/email');
+    expect(screen.getByRole('link', { name: 'My' })).toHaveAttribute('href', '/my');
     await user.keyboard('{Escape}');
     expect(burger).toHaveAttribute('aria-expanded', 'false');
   });

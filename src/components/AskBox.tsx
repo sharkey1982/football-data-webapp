@@ -26,15 +26,15 @@ export default function AskBox({
     if (t.length >= 4) navigate(askPath(t), { state: { ask: true } });
   };
   return (
-    <section aria-label="Ask the Shark" className={`rounded-lg border border-pitch-700 bg-pitch-900 p-4 text-chalk-100 ${className}`}>
+    <section aria-label="Ask the Shark" className={`rounded-2xl bg-pitch-900 p-4 text-chalk-100 ${className}`}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           go();
         }}
       >
-        <label htmlFor="askbox-q" className="block font-mono text-xs uppercase tracking-widest text-amber-400 mb-2">
-          Ask the Shark <span className="normal-case tracking-normal text-chalk-300">· AI preview</span>
+        <label htmlFor="askbox-q" className="block font-display text-lg font-extrabold mb-2">
+          Ask the Shark <span className="font-sans text-xs font-normal text-chalk-300">AI preview</span>
         </label>
         <div className="flex gap-2">
           <input
@@ -43,12 +43,12 @@ export default function AskBox({
             onChange={(e) => setQ(e.target.value)}
             placeholder={placeholder}
             maxLength={600}
-            className="min-w-0 flex-1 rounded border border-pitch-700 bg-white px-3 py-2 text-base text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="min-w-0 flex-1 rounded-xl border-0 bg-white px-3.5 py-3 text-base text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
           />
           <button
             type="submit"
             disabled={q.trim().length < 4}
-            className="rounded bg-amber-500 px-4 font-semibold text-ink-900 hover:bg-amber-400 disabled:opacity-50"
+            className="rounded-xl bg-amber-500 px-5 font-bold text-ink-900 hover:bg-amber-400 disabled:opacity-50"
           >
             Ask
           </button>
@@ -61,7 +61,7 @@ export default function AskBox({
               key={s}
               type="button"
               onClick={() => go(s)}
-              className="rounded-full border border-chalk-300/60 px-3 py-1 text-left text-xs text-chalk-100 hover:bg-pitch-700"
+              className="rounded-xl bg-pitch-600 px-3 py-1.5 text-left text-xs font-medium text-chalk-100 hover:bg-pitch-700"
             >
               {s}
             </button>

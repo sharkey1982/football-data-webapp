@@ -31,6 +31,8 @@ import EmailSignup from '../components/EmailSignup';
 import { MyLiveScore } from '../components/fpl/MyLiveScore';
 import { forgetFplId, readStoredFplId, storeFplId } from '../lib/fplIdStore';
 import AskBox from '../components/AskBox';
+import CaptainCard, { type CaptainCardData } from '../components/CaptainCard';
+import { getCaptainPicks } from '../lib/askApi';
 import { getOpenGameweek, type LiveGame, type LivePlayerPoints, type OpenGameweek } from '../lib/fplGameweekState';
 
 type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ok'; data: T };
@@ -38,6 +40,13 @@ type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ok'; dat
 const NAME = 'font-medium text-ink-900 hover:text-pitch-700 hover:underline underline-offset-2';
 
 export default function FplHub() {
+  // Captain picks across the game (Matchday, 2 Dec 2026): simulated ranges.
+  const [captains, setCaptains] = useState<CaptainCardData | null>(null);
+  useEffect(() => {
+    let live = true;
+    getCaptainPicks().then((c) => { if (live) setCaptains(c); }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
   useDocumentHead({
     title: 'Fantasy Premier League: projections, prices and injuries',
     description: 'The coming FPL gameweek: the deadline, the most projected points, price changes, injury news, and every tool to plan your team.',
@@ -155,8 +164,18 @@ export default function FplHub() {
         </form>
       </div>
 
+      {captains && (
+        <section aria-label="Captain picks" className="rounded-2xl bg-white p-4 sm:p-5 shadow-sm ring-1 ring-chalk-300/60 space-y-3" data-testid="hub-captains">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-xl font-extrabold tracking-tight">Captain picks</h2>
+            <Link to="/fpl/player-points" className="text-sm font-semibold text-pitch-800 hover:text-ink-900">Captain planner →</Link>
+          </div>
+          <CaptainCard card={captains} />
+        </section>
+      )}
+
       {/* Ask the Shark (2 Dec 2026). */}
-      <AskBox suggestions={['Who should I captain this gameweek?', 'Best pair of midfielders for £15m?', 'Who is the weakest player in my team?']} />
+      <AskBox placeholder="e.g. Who should I captain from my team?" suggestions={['Who should I captain this gameweek?', 'Best pair of midfielders for £15m?', 'Who is the weakest player in my team?']} />
 
       <div className="flex flex-wrap gap-6 items-start">
         {view === 'open' && live ? (
