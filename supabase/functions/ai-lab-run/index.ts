@@ -30,7 +30,7 @@ import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 // link_pages (the site pages that go deeper), shown to visitors as a card.
 // v5 (2 Dec 2026): best_fpl_xi (your 15, or everyone regardless of price) and
 // optimal_fpl_squad (the site's Optimiser within a budget), shown as a team card.
-const TOOLSET_VERSION = "ai_tools_v5";
+const TOOLSET_VERSION = "ai_tools_v6";
 
 /** Public Ask answer cache key: the question lower-cased with punctuation
  * dropped (as private.ask_question_key). An FPL team ID stays in it, so a
@@ -101,11 +101,22 @@ const TOOLS: ToolSpec[] = [
     parameters: { type: "object", properties: { entry_id: int("The FPL team ID, when the user gave one"), gameweek: int("Default the next gameweek") } } },
   { name: "optimal_fpl_squad", description: "The site's Optimiser: the best legal 15-man FPL squad within a budget (default 100.0, in £m) for the next gameweek or the next few, with the starting XI, formation, captain, bench order and the squad's cost. Use for 'best team', 'best XI' or 'best squad' questions without an FPL team ID, or with a budget.",
     parameters: { type: "object", properties: { budget: num("Budget in £m, default 100.0"), gameweeks: int("How many gameweeks ahead to plan for, 1-5, default 1") } } },
+  { name: "find_site_pages", description: "Find the FixtureShark pages that answer a question, for anything the other tools don't cover: the NFL, tennis, international football and any other page. Returns up to 4 pages with what each answers, notes (codes, static facts such as TV rights and scoring rules) and its data sources with their columns. Then read a source with get_site_data.",
+    parameters: { type: "object", properties: { query: str("Keywords in English, e.g. 'NFL standings', 'Wimbledon champions', 'England head to head Brazil'"), section: { type: "string", enum: ["NFL", "Tennis", "International"] }, limit: int("Pages, default 3, max 4") }, required: ["query"] } },
+  { name: "get_site_data", description: "Read rows from one data source that find_site_pages listed, exactly as the site's pages read it (public data only). Choose the columns you need, filters and an order; at most the source's max_rows rows.",
+    parameters: { type: "object", properties: {
+      source: str("A source name from find_site_pages"),
+      columns: { type: "array", items: { type: "string" }, description: "Columns to return (fewer is better); default all" },
+      filters: { type: "array", maxItems: 8, items: { type: "object", properties: {
+        column: str("Column name"), op: { type: "string", enum: ["eq", "neq", "gt", "gte", "lt", "lte", "ilike", "in", "is_null", "not_null"] },
+        value: { description: "Value; for ilike use % wildcards, e.g. %Sinner%; for in an array" } }, required: ["column", "op"] } },
+      order_by: str("Column to sort by; default the source's own order"), descending: { type: "boolean" },
+      limit: int("Rows, default 20") }, required: ["source"] } },
   { name: "link_pages", description: "Point the visitor to one or two FixtureShark pages that go deeper than the answer: paths from your tool results' pages, or site pages such as /fpl/player-points, /fpl/rate-my-team, /fpl/compare, /fixtures, /table, /tv-guide. Call it once, before submit_answer.",
     parameters: { type: "object", properties: { pages: { type: "array", maxItems: 2, items: { type: "object", properties: { path: str("Site path starting with /"), label: str("What the visitor will find there, under 8 words") }, required: ["path", "label"] } } }, required: ["pages"] } },
 ];
 // Tools answered here rather than by a database function.
-const LOCAL_TOOLS = new Set(["link_pages", "optimal_fpl_squad"]);
+const LOCAL_TOOLS = new Set(["link_pages", "optimal_fpl_squad", "get_site_data"]);
 const SAFE_PATH = /^\/(?!admin)[a-z0-9][a-z0-9\-\/]*(\?[a-z0-9_=&\-]*)?$/i;
 const DEFAULT_LIMITS: Record<string, number> = { get_fixtures: 5, get_results: 10, get_fpl_players: 10, get_fpl_projections: 10, get_tv_listings: 5 };
 
@@ -153,6 +164,59 @@ const CAP_MESSAGES: Record<string, string> = {
 
 // The site's Optimiser (supabase/functions/fpl-optimize-squad), called for
 // optimal_fpl_squad. Returns the XI for the first gameweek in the card's shape.
+// get_site_data: one read of a registered public source (public.ai_data_sources),
+// run with the anon key so Ask sees exactly what a visitor of the page sees.
+// Columns, filters and order are checked against the source's own columns.
+const SITE_DATA_MAX_CHARS = 24000;
+async function siteData(sb: any, input: any): Promise<any> {
+  const source = String(input?.source ?? "");
+  const { data: spec, error: se } = await sb.rpc("ai_data_source_spec", { p_source: source });
+  if (se) throw new Error(se.message);
+  if (!spec) throw new Error(`Unknown source ${source}. Call find_site_pages first and use a source it lists.`);
+  const cols = new Map<string, string>((spec.columns as string[]).map((c) => [c.slice(0, c.indexOf(":")), c.slice(c.indexOf(":") + 1)]));
+  const asked: string[] = Array.isArray(input?.columns) ? input.columns.map(String) : [];
+  const unknown = asked.filter((c) => !cols.has(c));
+  if (unknown.length) throw new Error(`No column ${unknown.join(", ")} in ${source}. Columns: ${[...cols.keys()].join(", ")}`);
+  const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
+  let q: any = anon.from(source).select((asked.length ? asked : [...cols.keys()]).join(","));
+  for (const f of (Array.isArray(input?.filters) ? input.filters : []).slice(0, 8)) {
+    const c = String(f?.column ?? "");
+    if (!cols.has(c)) throw new Error(`No column ${c} in ${source}. Columns: ${[...cols.keys()].join(", ")}`);
+    const v = f?.value;
+    switch (f?.op) {
+      case "eq": q = q.eq(c, v); break;
+      case "neq": q = q.neq(c, v); break;
+      case "gt": q = q.gt(c, v); break;
+      case "gte": q = q.gte(c, v); break;
+      case "lt": q = q.lt(c, v); break;
+      case "lte": q = q.lte(c, v); break;
+      case "ilike": q = q.ilike(c, String(v ?? "")); break;
+      case "in": q = q.in(c, Array.isArray(v) ? v.slice(0, 50) : [v]); break;
+      case "is_null": q = q.is(c, null); break;
+      case "not_null": q = q.not(c, "is", null); break;
+      default: throw new Error(`Unknown op ${f?.op}`);
+    }
+  }
+  const [defCol, defDir] = String(spec.default_order ?? "").split(/\s+/);
+  const orderCol = input?.order_by ? String(input.order_by) : defCol;
+  if (orderCol) {
+    if (!cols.has(orderCol)) throw new Error(`Can't order by ${orderCol}: not a column of ${source}.`);
+    const desc = input?.order_by ? !!input.descending : defDir === "desc";
+    q = q.order(orderCol, { ascending: !desc, nullsFirst: false });
+  }
+  const limit = Math.min(Math.max(Number(input?.limit ?? 20) || 20, 1), Number(spec.max_rows ?? 40));
+  const { data, error } = await q.limit(limit);
+  if (error) throw new Error(error.message);
+  let rows: any[] = data ?? [];
+  const out: any = { tool: "get_site_data", kind: "data", source, rows, pages: spec.pages };
+  if (rows.length >= limit) out.possibly_truncated = `Returned the maximum ${limit} rows; narrow the filters or change the order for others.`;
+  while (rows.length > 1 && JSON.stringify(out).length > SITE_DATA_MAX_CHARS) {
+    rows = rows.slice(0, Math.floor(rows.length * 0.7)); out.rows = rows;
+    out.possibly_truncated = `Cut to ${rows.length} rows to fit; ask for fewer columns.`;
+  }
+  return out;
+}
+
 async function optimalSquad(sb: any, input: any): Promise<any> {
   const budget = Math.min(110, Math.max(80, Number(input?.budget ?? 100) || 100));
   const weeks = Math.min(5, Math.max(1, Math.round(Number(input?.gameweeks ?? 1) || 1)));
@@ -482,6 +546,9 @@ Deno.serve(async (req) => {
         else if (call.name === "optimal_fpl_squad") {
           try { result = await optimalSquad(sb, call.input ?? {}); } catch (e) { err = e instanceof Error ? e.message : String(e); }
         }
+        else if (call.name === "get_site_data") {
+          try { result = await siteData(sb, call.input ?? {}); } catch (e) { err = e instanceof Error ? e.message : String(e); }
+        }
         else if (LOCAL_TOOLS.has(call.name)) {
           const pages = Array.isArray((call.input as any)?.pages) ? (call.input as any).pages : [];
           const ok = pages.filter((x: any) => typeof x?.path === "string" && SAFE_PATH.test(x.path) && typeof x?.label === "string").slice(0, 2)
@@ -528,7 +595,7 @@ Deno.serve(async (req) => {
       pages: (() => {
         const chosen = steps.filter((s) => s.tool_name === "link_pages" && s.result?.pages?.length).flatMap((s) => s.result.pages);
         if (chosen.length) return chosen.slice(0, 2);
-        const cap = steps.find((s) => ["captain_options", "best_fpl_xi", "optimal_fpl_squad"].includes(s.tool_name) && Array.isArray(s.result?.pages));
+        const cap = steps.find((s) => ["captain_options", "best_fpl_xi", "optimal_fpl_squad", "get_site_data"].includes(s.tool_name) && Array.isArray(s.result?.pages) && s.result.pages.length);
         return cap ? cap.result.pages.slice(0, 2) : [];
       })(),
   } : null;
