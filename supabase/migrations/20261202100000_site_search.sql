@@ -7,7 +7,8 @@
 -- searched in the browser from the site's own page list (journey.ts and
 -- routeMeta.ts), so they need no database.
 -- Match quality: exact name 0, name starts with it 1, a word starts with it 2,
--- contains it 3; then Premier League clubs and better-known players first.
+-- contains it 3; then Premier League clubs and better-known players first
+-- (FPL 30+ points, active NFL players, tennis top 100 still playing).
 -- Accents and case are ignored. Safe to re-run.
 -- ============================================================================
 create or replace function public.site_search(q text, p_limit int default 8)
@@ -43,16 +44,16 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       from public.nfl_teams n where n.slug is not null
     union all
     select 'nfl_player', n.name, 'NFL ' || coalesce(n.position, '') || coalesce(', ' || n.team_name, ''), '/nfl/players/' || n.slug,
-           lower(public.unaccent(n.name)), case when n.status = 'ACT' then 1 else 2 end
+           lower(public.unaccent(n.name)), case when n.status = 'ACT' then 1 else 3 end
       from public.nfl_players n where n.slug is not null
     union all
     select 'tennis_player', coalesce(tp.full_name, tp.name), 'Tennis, ' || tp.tour, '/tennis/players/' || lower(tp.tour) || '/' || tp.slug,
-           lower(public.unaccent(coalesce(tp.full_name, '') || ' ' || tp.name)), case when tp.last_year >= extract(year from now()) - 1 then 1 else 2 end
+           lower(public.unaccent(coalesce(tp.full_name, '') || ' ' || tp.name)), case when tp.latest_rank <= 100 and tp.last_year >= extract(year from now()) - 1 then 1 else 3 end
       from public.tennis_players tp where tp.slug is not null
   ),
   scored as (
     select h.kind, h.label, h.sub, h.path, h.boost,
-           case when h.n = p.t then 0
+           case when h.n = p.t or lower(public.unaccent(h.label)) = p.t then 0
                 when left(h.n, length(p.t)) = p.t then 1
                 when strpos(' ' || h.n, ' ' || p.t) > 0 then 2
                 else 3 end as score
