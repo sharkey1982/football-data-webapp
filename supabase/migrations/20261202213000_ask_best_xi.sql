@@ -85,9 +85,9 @@ begin
 
   -- The squad's bench: the four left out, keeper first, then by points.
   if v_id is not null then
-    select jsonb_agg(c order by (c->>'pos' = 'GK') desc, (c->>'points')::numeric desc) into bench
-      from jsonb_array_elements(pool) c
-     where (c->>'id')::int not in (select (x->>'id')::int from jsonb_array_elements(best->'xi') x);
+    select jsonb_agg(b.value order by (b.value->>'pos' = 'GK') desc, (b.value->>'points')::numeric desc) into bench
+      from jsonb_array_elements(pool) b
+     where (b.value->>'id')::int not in (select (x->>'id')::int from jsonb_array_elements(best->'xi') x);
   end if;
 
   select season_label into v_label from fpl_gameweek_reports_latest
