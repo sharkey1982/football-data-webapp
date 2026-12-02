@@ -43,6 +43,7 @@ function Row({ r }: { r: AskLogRow }) {
         {r.visitor && <span title="Same tag = same visitor that day">visitor {r.visitor}</span>}
         {r.fpl_id && <span>FPL team {r.fpl_id}</span>}
         <span className={`rounded px-1.5 py-0.5 font-bold ${TYPE_STYLE[kind] ?? ''}`}>{kind}</span>
+        {r.cached && <span className="rounded bg-chalk-200 px-1.5 py-0.5 font-bold text-ink-700">from cache</span>}
         {r.cost_usd != null && <span className="tabular-nums">${Number(r.cost_usd).toFixed(3)}</span>}
         {r.seconds != null && <span className="tabular-nums">{r.seconds}s</span>}
       </div>

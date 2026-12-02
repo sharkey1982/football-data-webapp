@@ -31,6 +31,13 @@ import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 // v5 (2 Dec 2026): best_fpl_xi (your 15, or everyone regardless of price) and
 // optimal_fpl_squad (the site's Optimiser within a budget), shown as a team card.
 const TOOLSET_VERSION = "ai_tools_v5";
+
+/** Public Ask answer cache key: the question lower-cased with punctuation
+ * dropped (as private.ask_question_key). An FPL team ID stays in it, so a
+ * team answer is only reused for that team. */
+function askKey(q: string): string {
+  return q.toLowerCase().replace(/[^\p{L}\p{N}£]+/gu, " ").trim();
+}
 const MAX_ROUNDS = 8;
 // The model's thinking counts against max_tokens (see evals/fpl incidents, 11 Oct).
 const MAX_TOKENS = 8000;
@@ -358,6 +365,7 @@ Deno.serve(async (req) => {
   let model: string = body.model ?? DEFAULT_MODEL;
   let promptId: string = body.prompt_id ?? "analyst_v3";
   let question: string = body.question ?? "";
+  let questionKey: string | null = null;
 
   if (isPublic) {
     // Public Ask: no sign-in; fixed model and prompt; caps in ask_public_admit.
@@ -365,15 +373,38 @@ Deno.serve(async (req) => {
     if (question.length < 4) return json({ error: "Type a question first." }, 400);
     const fplId = String(body.fpl_id ?? "").trim();
     if (/^\d{1,8}$/.test(fplId) && !/FPL team ID/i.test(question)) question = `My FPL team ID is ${fplId}. ${question}`;
+    const [{ data: pr }, { data: ch }, { data: on }] = await Promise.all([
+      sb.from("ai_lab_settings").select("value").eq("key", "ask_public_prompt").maybeSingle(),
+      sb.from("ai_lab_settings").select("value").eq("key", "ask_cache_hours").maybeSingle(),
+      sb.from("ai_lab_settings").select("value").eq("key", "ask_public_enabled").maybeSingle(),
+    ]);
+    model = DEFAULT_MODEL;
+    promptId = typeof pr?.value === "string" ? pr.value : "ask_public_v1";
+    questionKey = askKey(question);
+    // A repeat of a good answer from the last few hours, same prompt and tools:
+    // served again without calling the model (no cost, no question used up).
+    const cacheHours = Number(ch?.value ?? 3);
+    if (cacheHours > 0 && on?.value !== false) {
+      const { data: hit } = await sb.from("ai_runs").select("run_id, response, answer, answer_type, provider")
+        .eq("channel", "public").eq("question_key", questionKey).eq("prompt_id", promptId).eq("toolset_version", TOOLSET_VERSION)
+        .eq("answer_type", "answered").is("error", null).is("cached_from", null).not("response", "is", null)
+        .gte("created_at", new Date(Date.now() - cacheHours * 3600e3).toISOString())
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (hit?.response) {
+        const { data: saved } = await sb.from("ai_runs").insert({
+          question, question_key: questionKey, provider: hit.provider, model, prompt_id: promptId, toolset_version: TOOLSET_VERSION,
+          answer: hit.answer, answer_type: hit.answer_type, rounds: 0, input_tokens: 0, output_tokens: 0,
+          cache_read_tokens: 0, cache_write_tokens: 0, cost_usd: 0, latency_ms: 0, channel: "public", cached_from: hit.run_id,
+        }).select("run_id").single();
+        return json({ ...hit.response, run_id: saved?.run_id ?? hit.run_id, remaining: null, limit: null });
+      }
+    }
     const client = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip")
       ?? (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() ?? "unknown";
     const { data: a, error: ae } = await sb.rpc("ask_public_admit", { p_client: client });
     if (ae) return json({ error: "Ask the Shark is unavailable just now." }, 503);
     if (!a?.ok) return json({ error: CAP_MESSAGES[a?.reason] ?? CAP_MESSAGES.off, reason: a?.reason }, 429);
     admit = a;
-    const { data: pr } = await sb.from("ai_lab_settings").select("value").eq("key", "ask_public_prompt").maybeSingle();
-    model = DEFAULT_MODEL;
-    promptId = typeof pr?.value === "string" ? pr.value : "ask_public_v1";
   } else {
     auth = await authorise(req, sb);
     if (!auth.ok) return json({ error: auth.why }, 403);
@@ -476,6 +507,32 @@ Deno.serve(async (req) => {
     error = e instanceof Error ? e.message : String(e);
   }
 
+  // What a visitor is shown: no internals, no raw tool data. Stored with the
+  // run so a repeat of the question can be served from it.
+  const publicResponse = isPublic ? {
+      answer: error ? null : (submitted?.answer ?? (finalText || null)),
+      answer_type: submitted?.answer_type ?? null,
+      error: error ? "Ask the Shark couldn't finish that answer. Please try again or rephrase it." : null,
+      follow_ups: Array.isArray(submitted?.follow_ups) ? submitted.follow_ups.filter((x: unknown) => typeof x === "string").slice(0, 3) : [],
+      tools: [...new Set(steps.filter((s) => !s.error && s.tool_name !== "submit_answer" && s.tool_name !== "find_entity" && s.tool_name !== "link_pages").map((s) => s.tool_name))],
+      // Cards: tool results drawn as visuals (the figures come from the data, not the model's text).
+      cards: error ? [] : [
+        ...steps.filter((s) => !s.error && s.tool_name === "captain_options" && s.result && !s.result.error)
+          .slice(-1).map((s) => ({ kind: "captain", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, options: s.result.options, note: s.result.note })),
+        ...steps.filter((s) => !s.error && (s.tool_name === "best_fpl_xi" || s.tool_name === "optimal_fpl_squad") && s.result && !s.result.error)
+          .slice(-1).map((s) => ({ kind: "xi", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, formation: s.result.formation,
+            xi: s.result.xi, bench: s.result.bench ?? null, captain: s.result.captain, total_points: s.result.total_points,
+            cost: s.result.squad_cost ?? null, budget: s.result.budget ?? null, note: s.result.note })),
+      ],
+      // Pages: the ones the model chose, else the captain tool's own.
+      pages: (() => {
+        const chosen = steps.filter((s) => s.tool_name === "link_pages" && s.result?.pages?.length).flatMap((s) => s.result.pages);
+        if (chosen.length) return chosen.slice(0, 2);
+        const cap = steps.find((s) => ["captain_options", "best_fpl_xi", "optimal_fpl_squad"].includes(s.tool_name) && Array.isArray(s.result?.pages));
+        return cap ? cap.result.pages.slice(0, 2) : [];
+      })(),
+  } : null;
+
   const cost = (usage.in * cfg.in + usage.out * cfg.out + usage.cacheRead * cfg.cacheRead + usage.cacheWrite * cfg.cacheWrite) / 1e6;
   const run = {
     batch_id: body.batch_id ?? null, question_id: q?.question_id ?? null, question_version: q?.version ?? null,
@@ -485,6 +542,7 @@ Deno.serve(async (req) => {
     input_tokens: usage.in, output_tokens: usage.out, cache_read_tokens: usage.cacheRead, cache_write_tokens: usage.cacheWrite,
     cost_usd: Number(cost.toFixed(5)), latency_ms: Date.now() - started, error, created_by: auth.userId,
     channel: isPublic ? "public" : "lab", client_hash: admit?.client_hash ?? null,
+    question_key: questionKey, response: publicResponse,
   };
   const { data: saved, error: saveErr } = await sb.from("ai_runs").insert(run).select("run_id").single();
   if (saveErr) return json({ error: isPublic ? "Ask the Shark couldn't answer just now." : `Could not save run: ${saveErr.message}`, ...(isPublic ? {} : { run, steps }) }, 500);
@@ -506,34 +564,8 @@ Deno.serve(async (req) => {
   await sb.from("ai_auto_grades").insert({ run_id: runId, grader: GRADER, checks: g.checks, passed: g.passed, total: g.total });
 
   if (isPublic) {
-    // Trimmed for visitors: no internals, no raw tool data.
     if (error) console.error("public ask run", runId, error);
-    return json({
-      run_id: runId,
-      answer: error ? null : run.answer,
-      answer_type: run.answer_type,
-      error: error ? "Ask the Shark couldn't finish that answer. Please try again or rephrase it." : null,
-      follow_ups: Array.isArray(submitted?.follow_ups) ? submitted.follow_ups.filter((x: unknown) => typeof x === "string").slice(0, 3) : [],
-      tools: [...new Set(steps.filter((s) => !s.error && s.tool_name !== "submit_answer" && s.tool_name !== "find_entity" && s.tool_name !== "link_pages").map((s) => s.tool_name))],
-      // Cards: tool results drawn as visuals (the figures come from the data, not the model's text).
-      cards: error ? [] : [
-        ...steps.filter((s) => !s.error && s.tool_name === "captain_options" && s.result && !s.result.error)
-          .slice(-1).map((s) => ({ kind: "captain", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, options: s.result.options, note: s.result.note })),
-        ...steps.filter((s) => !s.error && (s.tool_name === "best_fpl_xi" || s.tool_name === "optimal_fpl_squad") && s.result && !s.result.error)
-          .slice(-1).map((s) => ({ kind: "xi", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, formation: s.result.formation,
-            xi: s.result.xi, bench: s.result.bench ?? null, captain: s.result.captain, total_points: s.result.total_points,
-            cost: s.result.squad_cost ?? null, budget: s.result.budget ?? null, note: s.result.note })),
-      ],
-      // Pages: the ones the model chose, else the captain tool's own.
-      pages: (() => {
-        const chosen = steps.filter((s) => s.tool_name === "link_pages" && s.result?.pages?.length).flatMap((s) => s.result.pages);
-        if (chosen.length) return chosen.slice(0, 2);
-        const cap = steps.find((s) => ["captain_options", "best_fpl_xi", "optimal_fpl_squad"].includes(s.tool_name) && Array.isArray(s.result?.pages));
-        return cap ? cap.result.pages.slice(0, 2) : [];
-      })(),
-      remaining: admit?.remaining ?? null,
-      limit: admit?.limit ?? null,
-    });
+    return json({ run_id: runId, ...publicResponse, remaining: admit?.remaining ?? null, limit: admit?.limit ?? null });
   }
   return json({ run_id: runId, run, steps, truth, grade: g });
 });

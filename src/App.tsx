@@ -70,6 +70,7 @@ const TeamSheetsPage = lazy(() => import('./pages/admin/TeamSheetsPage'));
 const SiteTrafficPage = lazy(() => import('./pages/admin/SiteTrafficPage'));
 const EmailAdminPage = lazy(() => import('./pages/admin/EmailAdminPage'));
 const AskLogPage = lazy(() => import('./pages/admin/AskLogPage'));
+const AdminHomePage = lazy(() => import('./pages/admin/AdminHomePage'));
 const GameweekPostsPage = lazy(() => import('./pages/admin/GameweekPostsPage'));
 const SocialPage = lazy(() => import('./pages/admin/SocialPage'));
 const SetPiecesPage = lazy(() => import('./pages/fpl/SetPiecesPage'));
@@ -630,6 +631,14 @@ export default function App() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <SiteTrafficPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="admin"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <AdminHomePage />
               </Suspense>
             }
           />
