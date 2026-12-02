@@ -21,6 +21,7 @@ import { dismissStrip, opensMyPage, readPrefs, stripDismissed } from '../lib/myP
 import { useDocumentHead } from '../hooks/useDocumentHead';
 import { PopularTools } from '../components/hub/PopularTools';
 import { HOME_FAQ, homeSummary } from '../lib/siteIdentity';
+import AskBox from '../components/AskBox';
 
 /* The game is NOT part of this React app: it is its own Netlify site,
    proxied in at /play/beat-the-shark/. So this must be a plain <a>, never
@@ -168,6 +169,9 @@ export default function Landing() {
         </span>
         <span aria-hidden="true" className="text-amber-400 text-2xl">&rarr;</span>
       </Link>
+
+      {/* Ask the Shark (2 Dec 2026). */}
+      <AskBox suggestions={['Who should I captain this gameweek?', 'Which teams have the easiest fixtures next?', 'When is Arsenal on TV?']} />
 
       <nav aria-label="Sections" className="space-y-5 sm:space-y-6" data-testid="home-sections">
         <div className="grid grid-cols-2 gap-3 sm:gap-4">

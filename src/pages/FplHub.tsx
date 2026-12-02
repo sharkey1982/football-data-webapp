@@ -30,6 +30,7 @@ import { PopularTools } from '../components/hub/PopularTools';
 import EmailSignup from '../components/EmailSignup';
 import { MyLiveScore } from '../components/fpl/MyLiveScore';
 import { forgetFplId, readStoredFplId, storeFplId } from '../lib/fplIdStore';
+import AskBox from '../components/AskBox';
 import { getOpenGameweek, type LiveGame, type LivePlayerPoints, type OpenGameweek } from '../lib/fplGameweekState';
 
 type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ok'; data: T };
@@ -153,6 +154,9 @@ export default function FplHub() {
           </Link>
         </form>
       </div>
+
+      {/* Ask the Shark (2 Dec 2026). */}
+      <AskBox suggestions={['Who should I captain this gameweek?', 'Best pair of midfielders for £15m?', 'Who is the weakest player in my team?']} />
 
       <div className="flex flex-wrap gap-6 items-start">
         {view === 'open' && live ? (

@@ -1,5 +1,5 @@
 import BetaChip from './BetaChip';
-import { THEMES, stagePath, type JourneyLink } from '../lib/journey';
+import { THEMES, stagePath, type JourneyLink, type ThemeKey } from '../lib/journey';
 import { trackPageView } from '../lib/analytics';
 import { CookieConsent } from './CookieConsent';
 import { FOOTER_COVERAGE } from '../lib/dataCoverage';
@@ -12,6 +12,7 @@ import { PageErrorBoundary } from './PageErrorBoundary';
 import EmailSignup from './EmailSignup';
 import { STATIC_ROUTES, type RouteMeta } from '../lib/routeMeta';
 import { activeDocumentHeads, applyFallbackHead } from '../hooks/useDocumentHead';
+import SiteSearch from './SiteSearch';
 
 const ROUTE_META = new Map<string, RouteMeta>(STATIC_ROUTES.map((m) => [m.path, m]));
 
@@ -197,6 +198,19 @@ function NavDropdown({ group }: { group: NavGroup }) {
 // International as "Intnl"). Short so the header fits one line on a phone.
 // Only the headings: URLs, hub titles and breadcrumbs keep their full names.
 const MENU_LABEL = { football: 'Club', fpl: 'FPL', nfl: 'NFL', tennis: 'Tennis', international: 'Intnl' } as const;
+const SECTION_KEYS = ['football', 'fpl', 'nfl', 'tennis', 'international'] as const;
+
+/** One page in the row of a section's pages under the header. */
+function SectionLink({ item, on }: { item: NavItem; on: boolean }) {
+  const cls = `block rounded px-2 py-1 transition-colors ${on ? 'bg-pitch-800 text-chalk-100' : 'text-ink-700 hover:bg-chalk-300 hover:text-ink-900'}`;
+  // The games are their own site behind a proxy: a plain <a>.
+  if (item.external) return <a href={String(item.to)} className={cls}>{item.label}</a>;
+  return (
+    <Link to={item.to} className={cls} aria-current={on ? 'page' : undefined}>
+      {item.label}
+    </Link>
+  );
+}
 
 export default function AppLayout() {
   const location = useLocation();
@@ -240,6 +254,22 @@ export default function AppLayout() {
   }
 
   const fixturesTo: To = { pathname: '/fixtures', search: onFixturesRoute ? location.search : lastFixturesSearch };
+
+  // The phone menu: closes on navigation and on Escape.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState(location.pathname + location.search);
+  if (menuPath !== location.pathname + location.search) {
+    setMenuPath(location.pathname + location.search);
+    if (menuOpen) setMenuOpen(false);
+  }
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   // International: on the women's side (/international/women/...) the menu
   // links go to the women's pages, so the menu follows the Men | Women switch.
@@ -429,6 +459,22 @@ export default function AppLayout() {
   const menuParentPath = menuParent ? (typeof menuParent.to === 'string' ? menuParent.to : menuParent.to.pathname ?? '') : '';
   const onMenuParentItself = menuParentPath === location.pathname;
 
+  // Which section this page is in: its landing page, a page in its menu, or
+  // any address under it. Lights the section's name and shows its row.
+  const path = location.pathname;
+  const sectionKey: ThemeKey | null =
+    path === '/football' || path.startsWith('/football/') || onFootballPage ? 'football'
+      : path === '/fpl/start' || path.startsWith('/fpl/') || path === '/fpl' || onFantasyPage ? 'fpl'
+        : path === '/nfl' || path.startsWith('/nfl/') ? 'nfl'
+          : path === '/tennis' || path.startsWith('/tennis/') ? 'tennis'
+            : path === '/international' || path.startsWith('/international/') ? 'international'
+              : null;
+  const sectionGroup = sectionKey ? navGroups.find((g) => g.label === MENU_LABEL[sectionKey]) ?? null : null;
+  // The most specific menu page this one sits under is lit; on the landing
+  // page itself, Overview.
+  const sectionOn = (item: NavItem) => (item.exact ? isItemActive(path, item) : item === menuParent);
+  const adminGroup = navGroups.find((g) => g.label === 'Admin');
+
   return (
     <div className="min-h-screen bg-chalk-100 text-ink-900 flex flex-col">
       {/* Skip link (audit 22 Oct 2026, S-12): first in the tab order,
@@ -439,44 +485,162 @@ export default function AppLayout() {
       >
         Skip to content
       </a>
+      {/* Header (Chris, 2 Dec 2026, as on Insurance Shark): the section names
+          link straight to their landing pages (no dropdowns), a search box,
+          Ask the Shark, and on a phone a menu with the search at the top.
+          A section's own pages are in the row under the header. */}
       <header className="bg-pitch-900 text-chalk-100 border-b-4 border-amber-500">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-baseline gap-2">
-            <NavLink to="/" className="flex items-baseline gap-2 hover:opacity-90 transition-opacity">
-              <span className="font-display uppercase tracking-wide text-xl sm:text-2xl font-semibold">
-                FixtureShark
-              </span>
-              <span className="font-mono text-xs text-amber-400 tracking-widest uppercase">
-                Results &amp; Predictions
-              </span>
-            </NavLink>
-          </div>
-          <nav aria-label="Main navigation">
-            <ul className="flex flex-wrap items-center gap-1 sm:gap-2 text-sm font-medium">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 sm:gap-3">
+          <NavLink to="/" className="flex items-baseline gap-2 hover:opacity-90 transition-opacity shrink-0 mr-1">
+            <span className="font-display uppercase tracking-wide text-xl sm:text-2xl font-semibold">
+              FixtureShark
+            </span>
+            <span className="hidden 2xl:inline font-mono text-xs text-amber-400 tracking-widest uppercase">
+              Results &amp; Predictions
+            </span>
+          </NavLink>
+          <nav aria-label="Main navigation" className="hidden lg:block">
+            <ul className="flex items-center gap-1 text-sm font-medium">
               {/* Today first (Chris approved the Today page mockup, 1 Nov 2026). */}
               <li>
                 <NavLink
                   to="/today"
-                  className={({ isActive }) => `flex items-center px-3 py-1.5 rounded transition-colors text-sm font-semibold ${isActive ? 'bg-amber-500 text-ink-900' : 'text-amber-400 hover:bg-pitch-700 hover:text-chalk-100'}`}
+                  className={({ isActive }) => `flex items-center px-2.5 py-1.5 rounded transition-colors text-sm font-semibold ${isActive ? 'bg-amber-500 text-ink-900' : 'text-amber-400 hover:bg-pitch-700 hover:text-chalk-100'}`}
                 >
                   Today
                 </NavLink>
               </li>
-              {navGroups.map((group) => (
-                <NavDropdown key={group.label} group={group} />
+              {SECTION_KEYS.map((key) => (
+                <li key={key}>
+                  <Link
+                    to={key === 'international' && womenSide ? '/international/women' : THEMES[key].hubPath}
+                    title={THEMES[key].intro}
+                    aria-current={sectionKey === key ? 'true' : undefined}
+                    className={`flex items-center gap-1 px-2.5 py-1.5 rounded transition-colors ${sectionKey === key ? 'bg-amber-500 text-ink-900' : 'text-chalk-200 hover:bg-pitch-700 hover:text-chalk-100'}`}
+                  >
+                    {MENU_LABEL[key]}
+                    {THEMES[key].beta && <BetaChip />}
+                  </Link>
+                </li>
               ))}
               <li>
-                <NavLink
-                  to="/my"
-                  className={({ isActive }) => `flex items-center px-3 py-1.5 rounded transition-colors text-sm font-medium ${isActive ? 'bg-amber-500 text-ink-900' : 'text-chalk-200 hover:bg-pitch-700 hover:text-chalk-100'}`}
-                >
-                  My preferences
-                </NavLink>
+                {/* The games are their own site behind a proxy: a plain <a>. */}
+                <a href={BEAT_THE_SHARK.football.href} title="Beat the Shark: the games" className="flex items-center px-2.5 py-1.5 rounded transition-colors text-chalk-200 hover:bg-pitch-700 hover:text-chalk-100">
+                  Play
+                </a>
               </li>
+              {isAdmin && adminGroup && <NavDropdown group={adminGroup} />}
             </ul>
           </nav>
+          <div className="hidden md:block flex-1 min-w-[10rem] max-w-xs ml-auto">
+            <SiteSearch />
+          </div>
+          <Link
+            to="/ask"
+            title="Ask the Shark: questions answered from FixtureShark's data"
+            className={`ml-auto md:ml-0 shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${location.pathname === '/ask' ? 'bg-amber-400 text-ink-900' : 'bg-amber-500 text-ink-900 hover:bg-amber-400'}`}
+          >
+            Ask
+          </Link>
+          <NavLink
+            to="/my"
+            title="My preferences"
+            className={({ isActive }) => `hidden lg:flex shrink-0 items-center px-2.5 py-1.5 rounded transition-colors text-sm font-medium ${isActive ? 'bg-amber-500 text-ink-900' : 'text-chalk-200 hover:bg-pitch-700 hover:text-chalk-100'}`}
+          >
+            My
+          </NavLink>
+          <button
+            type="button"
+            className="lg:hidden shrink-0 rounded border border-pitch-700 px-2.5 py-1 text-lg leading-none text-chalk-100 hover:bg-pitch-700"
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? '\u2715' : '\u2630'}
+          </button>
         </div>
+        {menuOpen && (
+          <div id="mobile-menu" className="lg:hidden border-t border-pitch-700 bg-white text-ink-900 shadow-lg">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+              <div className="rounded bg-pitch-900 p-2">
+                <SiteSearch onDone={() => setMenuOpen(false)} />
+              </div>
+              <ul className="divide-y divide-chalk-200">
+                <li>
+                  <Link to="/today" className="block py-2">
+                    <strong className="font-semibold">Today</strong>
+                    <span className="block text-sm text-ink-500">Every game today, UK TV, the FPL deadline and team news</span>
+                  </Link>
+                </li>
+                {SECTION_KEYS.map((key) => (
+                  <li key={key}>
+                    <Link to={key === 'international' && womenSide ? '/international/women' : THEMES[key].hubPath} className="block py-2" aria-current={sectionKey === key ? 'true' : undefined}>
+                      <strong className="font-semibold">{THEMES[key].title}</strong>
+                      {THEMES[key].beta && <BetaChip className="ml-1" />}
+                      <span className="block text-sm text-ink-500">{THEMES[key].intro}</span>
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <a href={BEAT_THE_SHARK.football.href} className="block py-2">
+                    <strong className="font-semibold">Play</strong>
+                    <span className="block text-sm text-ink-500">Beat the Shark: football, NFL, tennis, blackjack and poker</span>
+                  </a>
+                </li>
+                <li>
+                  <Link to="/ask" className="block py-2">
+                    <strong className="font-semibold">Ask the Shark</strong>
+                    <span className="block text-sm text-ink-500">Football and FPL questions answered from the data</span>
+                  </Link>
+                </li>
+              </ul>
+              <ul className="flex flex-wrap gap-x-5 gap-y-1 border-t border-chalk-300 pt-3 text-sm">
+                <li><Link to="/my" className="underline underline-offset-2">My preferences</Link></li>
+                <li><Link to="/email" className="underline underline-offset-2">Get updates</Link></li>
+                {isAdmin ? (
+                  <li><Link to="/admin/traffic" className="underline underline-offset-2">Admin</Link></li>
+                ) : (
+                  <li><Link to="/login" className="underline underline-offset-2">Sign in</Link></li>
+                )}
+              </ul>
+            </div>
+          </div>
+        )}
       </header>
+      {/* The section's own pages (Chris, 2 Dec 2026: "fewer menu items that
+          link to pages that then direct users to the submenu items"). */}
+      {sectionGroup && (
+        <nav aria-label={`${sectionGroup.label} pages`} className="border-b border-chalk-300 bg-chalk-200">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <ul className="flex items-center gap-1 overflow-x-auto whitespace-nowrap py-1.5 text-sm [scrollbar-width:thin]">
+              {sectionGroup.items?.map((item) => (
+                <li key={item.label}>
+                  <SectionLink item={item} on={sectionOn(item)} />
+                </li>
+              ))}
+              {sectionGroup.sections?.map((sec) => (
+                <li key={sec.label} className="flex items-center gap-1">
+                  {sec.to ? (
+                    <Link to={sec.to} className="ml-2 font-mono text-[0.65rem] uppercase tracking-widest text-amber-700 hover:text-ink-900">
+                      {sec.label}
+                    </Link>
+                  ) : (
+                    <span className="ml-2 font-mono text-[0.65rem] uppercase tracking-widest text-amber-700">{sec.label}</span>
+                  )}
+                  <ul className="flex items-center gap-1">
+                    {sec.items.map((item) => (
+                      <li key={item.label}>
+                        <SectionLink item={item} on={sectionOn(item)} />
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+      )}
 
       {/* min-h-screen (18 Oct 2026): the footer starts below the fold. With
           flex-1 alone it sat in the first screen while a page's data loaded and
@@ -527,6 +691,30 @@ export default function AppLayout() {
             ))}
           </ul>
         </nav>
+        {/* Every menu page (2 Dec 2026): the header no longer lists them, so
+            they're here, in the served HTML on every page (audit S-04: the
+            internal link graph mustn't depend on running the app). */}
+        <details className="max-w-6xl mx-auto px-4 sm:px-6 mb-3 text-sm">
+          <summary className="cursor-pointer text-pitch-800 underline underline-offset-2 hover:text-ink-900">All pages</summary>
+          <div className="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {navGroups.filter((g) => g.label !== 'Admin').map((g) => (
+              <div key={g.label}>
+                <p className="font-mono text-xs uppercase tracking-widest text-ink-500 mb-1">
+                  {SECTION_KEYS.find((k) => MENU_LABEL[k] === g.label) ? THEMES[SECTION_KEYS.find((k) => MENU_LABEL[k] === g.label)!].title : g.label}
+                </p>
+                <ul className="space-y-0.5">
+                  {groupItems(g).map((item) =>
+                    item.external ? (
+                      <li key={item.label}><a href={String(item.to)} className="text-ink-700 hover:text-ink-900 hover:underline">{item.label}</a></li>
+                    ) : (
+                      <li key={item.label}><Link to={item.to} className="text-ink-700 hover:text-ink-900 hover:underline">{item.label}</Link></li>
+                    ),
+                  )}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </details>
         {/* Email sign-up (1 Nov 2026), compact. Left out where the page has
             its own sign-up card (home, FPL hub, gameweek, Physio Room, player
             pages: 22 Nov 2026) and on the email pages. */}

@@ -52,6 +52,12 @@ export const STATIC_ROUTES: RouteMeta[] = [
       'Football results, tables and model predictions, international football since 1872, Fantasy Premier League projections, club finances, the NFL and tennis.',
   },
   {
+    path: '/ask',
+    title: 'Ask the Shark: football and FPL questions answered from the data',
+    description:
+      'Ask about fixtures, results, tables, FPL players, projections and your own FPL team. Answers come from FixtureShark\u2019s data, with the sources.',
+  },
+  {
     path: '/today',
     title: 'Today: football, TV and FPL',
     description:
