@@ -41,10 +41,12 @@ const NAME = 'font-medium text-ink-900 hover:text-pitch-700 hover:underline unde
 
 export default function FplHub() {
   // Captain picks across the game (Matchday, 2 Dec 2026): simulated ranges.
-  const [captains, setCaptains] = useState<CaptainCardData | null>(null);
+  // undefined while loading (its space is held, so nothing below jumps when
+  // it arrives: the smoke test failed the page on layout shift), null if none.
+  const [captains, setCaptains] = useState<CaptainCardData | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    getCaptainPicks().then((c) => { if (live) setCaptains(c); }).catch(() => undefined);
+    getCaptainPicks().then((c) => { if (live) setCaptains(c); }).catch(() => { if (live) setCaptains(null); });
     return () => { live = false; };
   }, []);
   useDocumentHead({
@@ -164,8 +166,11 @@ export default function FplHub() {
         </form>
       </div>
 
+      {captains === undefined && (
+        <div aria-hidden="true" className="h-[22rem] rounded-2xl bg-white shadow-sm ring-1 ring-chalk-300/60 animate-pulse" />
+      )}
       {captains && (
-        <section aria-label="Captain picks" className="rounded-2xl bg-white p-4 sm:p-5 shadow-sm ring-1 ring-chalk-300/60 space-y-3" data-testid="hub-captains">
+        <section aria-label="Captain picks" className="min-h-[22rem] rounded-2xl bg-white p-4 sm:p-5 shadow-sm ring-1 ring-chalk-300/60 space-y-3" data-testid="hub-captains">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-xl font-extrabold tracking-tight">Captain picks</h2>
             <Link to="/fpl/player-points" className="text-sm font-semibold text-pitch-800 hover:text-ink-900">Captain planner →</Link>

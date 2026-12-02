@@ -20,6 +20,7 @@ import { useDocumentHead } from '../hooks/useDocumentHead';
 import { AskLimitError, answerSources, askShark, type AskResult } from '../lib/askApi';
 import { readStoredFplId, storeFplId } from '../lib/fplIdStore';
 import CaptainCard from '../components/CaptainCard';
+import TeamCard from '../components/TeamCard';
 
 const EXAMPLES = [
   'Who should I captain this gameweek?',
@@ -189,7 +190,7 @@ export default function AskPage() {
                   {t.result.answer_type === 'partial' && (
                     <p className="m-0 rounded-lg bg-chalk-200 px-2.5 py-1.5 text-sm text-ink-700">{TYPE_NOTE.partial}</p>
                   )}
-                  {(t.result.cards ?? []).map((c, k) => (c.kind === 'captain' ? <CaptainCard key={k} card={c} /> : null))}
+                  {(t.result.cards ?? []).map((c, k) => (c.kind === 'captain' ? <CaptainCard key={k} card={c} /> : c.kind === 'xi' ? <TeamCard key={k} card={c} /> : null))}
                   <p className="m-0 whitespace-pre-wrap text-base leading-relaxed text-ink-900">{t.result.answer ?? '–'}</p>
                   {(t.result.pages ?? []).length > 0 && (
                     <nav aria-label="Go deeper" className="border-t border-chalk-200">

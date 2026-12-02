@@ -11,6 +11,7 @@
 import { supabase } from './supabase';
 import { TOOL_SOURCES } from './aiLabApi';
 import type { CaptainCardData } from '../components/CaptainCard';
+import type { TeamCardData } from '../components/TeamCard';
 
 export type AskResult = {
   run_id: number;
@@ -22,7 +23,7 @@ export type AskResult = {
   remaining: number | null;
   limit: number | null;
   /** Tool results drawn as pictures (ai_tools_v4): the captain card so far. */
-  cards?: CaptainCardData[];
+  cards?: (CaptainCardData | TeamCardData)[];
   /** One or two site pages that go deeper. */
   pages?: { path: string; label: string }[];
 };
