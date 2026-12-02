@@ -187,8 +187,27 @@ const PROVIDERS: Record<string, Provider> = { anthropic };
 // on 11 Oct). A submission with a missing field, or markup inside the text, is
 // sent back so the model can resubmit, instead of being saved broken.
 const TRAILING_TAGS = /(\s*<\/(answer|invoke|parameter|submit_answer)>)+\s*$/i;
+// Public Ask (2 Dec 2026): the model often writes the fields after the answer
+// inside it ('...</answer>\n<parameter name="follow_ups">[...]'); in the first
+// two public runs that was rejected three times and the model then submitted
+// "Test answer." to get past the check. Those trailing fields are now split
+// out of the answer into their own fields (a field already given is kept).
+const TRAILING_FIELDS = /^([\s\S]*?)\s*<\/answer>\s*((?:<parameter name="[a-z_]+">[\s\S]*)+)$/i;
 function cleanSubmit(input: any): any {
-  return typeof input?.answer === "string" ? { ...input, answer: input.answer.replace(TRAILING_TAGS, "").trim() } : input;
+  if (typeof input?.answer !== "string") return input;
+  const out: any = { ...input };
+  let answer: string = input.answer;
+  const m = answer.match(TRAILING_FIELDS);
+  if (m) {
+    answer = m[1];
+    for (const f of m[2].matchAll(/<parameter name="([a-z_]+)">([\s\S]*?)(?=<\/parameter>|<parameter name=|$)/gi)) {
+      const name = f[1], raw = f[2].trim();
+      if (name === "answer" || out[name] != null) continue;
+      try { out[name] = JSON.parse(raw); } catch { out[name] = raw; }
+    }
+  }
+  out.answer = answer.replace(TRAILING_TAGS, "").trim();
+  return out;
 }
 function submitProblems(input: any): string[] {
   const p: string[] = [];
