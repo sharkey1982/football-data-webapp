@@ -316,6 +316,7 @@ export const TOOL_SOURCES: Record<string, { label: string; kind: 'data' | 'model
   captain_options: { label: 'FixtureShark simulated points (20,000 gameweeks)', kind: 'model', to: '/fpl/player-points' },
   best_fpl_xi: { label: 'FixtureShark simulated points (20,000 gameweeks)', kind: 'model', to: '/fpl/player-points' },
   optimal_fpl_squad: { label: 'FixtureShark Optimiser', kind: 'model', to: '/fpl/optimal-squad' },
+  get_site_data: { label: 'FixtureShark site data', kind: 'data' },
 };
 
 /** The question as sent: the FPL team ID, when given, goes in front so the
