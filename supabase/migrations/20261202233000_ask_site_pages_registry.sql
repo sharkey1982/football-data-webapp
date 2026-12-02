@@ -48,7 +48,7 @@ insert into public.ai_data_sources (source, describe, notes, exclude, default_or
 ('nfl_teams', 'The 32 NFL teams: code, name, conference and division.', 'franchise is the team code (KC, BUF, PHI ...); slug is used in page links (/nfl/teams/<slug>).', '{}', 'name', 40),
 ('nfl_games', 'Every NFL game since 2002, past and scheduled: date, UK-comparable kick-off (kickoff_at is UTC), teams, score, stadium, starting QBs, and the betting line (spread_line, total_line: market context only).', 'season = the year the season started (2026 = 2026/27). game_type REG, WC, DIV, CON, SB. week 1-18 for REG. home_score null = not played yet. Filter home_franchise or away_franchise with the team code.', '{}', 'kickoff_at desc', 40),
 ('nfl_game_model', 'FixtureShark''s model for each NFL game: chance the home team wins (p_home), predicted margin (home minus away) and the market''s implied chance.', 'game_id is <season>_<week 2 digits>_<away code>_<home code>, e.g. 2026_13_KC_BUF; filter game_id with ilike, e.g. 2026_13_%. Model figures are not betting advice.', '{}', 'game_id desc', 40),
-('nfl_standings', 'NFL standings by season: won, lost, tied, win percentage, points for and against, home/away/division/conference records, division rank, play-off result.', 'season = year the season started. franchise = team code. season_complete false = season in progress.', '{}', 'win_pct desc', 40),
+('nfl_standings', 'NFL standings by season: won, lost, tied, win percentage, points for and against, home/away/division/conference records, division rank, play-off result.', 'season = year the season started. franchise = team code. conference AFC or NFC; division East, North, South or West (AFC East = conference AFC and division East). season_complete false = season in progress.', '{}', 'win_pct desc', 40),
 ('nfl_team_seasons', 'NFL team season totals: points, plays, passing and rushing yards and touchdowns, sacks, giveaways, takeaways, penalties, offence EPA, defence/special teams fantasy points.', 'season = year the season started; franchise = team code. opp_* = allowed to opponents.', '{}', 'season desc', 40),
 ('nfl_season_summary', 'One row per NFL season since 2002: games, points per game, home win share, one-score games, overtime games, ties, how often the favourite won.', null, '{}', 'season desc', 30),
 ('nfl_players', 'NFL players: position, team, age (birth_date), height, weight, college, draft year/round/pick, experience, status.', 'team = team code. slug for /nfl/players/<slug>.', '{}', 'name', 30),
@@ -75,7 +75,7 @@ insert into public.ai_data_sources (source, describe, notes, exclude, default_or
 ('intl_group_odds', 'Simulated finishing chances in current tournament and qualifying groups: points, expected points, chance of each position.', 'p_pos[1] = chance of finishing first.', '{}', 'exp_points desc', 40),
 ('intl_goals', 'Goalscorers in men''s internationals: scorer, minute, penalty, own goal.', 'Join to intl_matches by match_key.', '{}', 'match_key desc', 40),
 ('intl_squad_players', 'Current men''s national squads: players, positions, caps, goals, clubs and club strength.', 'team by name.', '{}', 'seq', 40),
-('intl_club_callups', 'Which clubs supply the most men''s internationals, and to which nations.', null, '{}', 'players desc', 30),
+('intl_club_callups', 'Which clubs supply the most men''s internationals, and to which nations.', 'club ''Free agent'' means players without a club: leave it out when ranking clubs.', '{}', 'players desc', 30),
 ('intl_league_exports', 'Which leagues supply the most men''s internationals, and how many are foreign.', null, '{}', 'players desc', 30),
 ('intl_squad_club_strength', 'For each nation: how many squad players play at home or abroad and the average strength of their clubs.', null, '{}', 'avg_club_elo desc', 40),
 ('intl_team_year_elo', 'Each men''s national team''s rating and world rank at the end of each year since 1872.', 'rank 1 = world number one that year.', '{}', 'year desc', 40),
@@ -160,8 +160,10 @@ begin
                'sources', (select coalesce(jsonb_agg(jsonb_build_object('source', s.source, 'describe', s.describe, 'notes', s.notes,
                                   'default_order', s.default_order, 'max_rows', s.max_rows, 'columns', private.ai_source_columns(s.source))), '[]'::jsonb)
                              from public.ai_data_sources s where s.source = any (p.sources))) page,
-             (select count(*) from unnest(words) w
-               where lower(p.title || ' ' || p.answers || ' ' || coalesce(p.keywords, '') || ' ' || p.section) like '%' || w || '%')
+             (select coalesce(sum(case when lower(p.title) like '%' || w || '%' then 3 else 0 end
+                                + case when lower(coalesce(p.keywords, '')) like '%' || w || '%' then 2 else 0 end
+                                + case when lower(p.answers) like '%' || w || '%' then 1 else 0 end), 0)
+                from unnest(words) w)
              + case when sec is not null and p.section ilike sec then 3 else 0 end as score
         from public.ai_site_pages p
        where sec is null or p.section ilike sec
@@ -197,7 +199,7 @@ on conflict (prompt_id) do nothing;
 insert into public.ai_benchmark_questions (question_id, category, question, difficulty, expected_behaviour, expected_objects, ground_truth_sql, notes, volatility) values
 ('P01', 'P. Site pages', 'What were the NFL scores last week?', 1, 'answer', '{nfl_games}', null, 'page:/nfl/fixtures', 'live'),
 ('P02', 'P. Site pages', 'How can I watch the NFL in the UK?', 1, 'answer', '{}', null, 'page:/nfl/tv-guide', 'stable'),
-('P03', 'P. Site pages', 'Who leads the AFC East this season?', 1, 'answer', '{nfl_standings}', $q$select team_name, won, lost from public.nfl_standings where season = (select max(season) from public.nfl_standings) and division = 'AFC East' order by division_rank limit 1$q$, 'page:/nfl/table', 'live'),
+('P03', 'P. Site pages', 'Who leads the AFC East this season?', 1, 'answer', '{nfl_standings}', $q$select team_name, won, lost from public.nfl_standings where season = (select max(season) from public.nfl_standings) and conference = 'AFC' and division = 'East' order by division_rank limit 1$q$, 'page:/nfl/table', 'live'),
 ('P04', 'P. Site pages', 'How have the Kansas City Chiefs done this season?', 1, 'answer', '{nfl_standings,nfl_games}', null, 'page:/nfl/teams', 'live'),
 ('P05', 'P. Site pages', 'Which NFL team should I support?', 2, 'answer_with_caveat', '{}', null, 'page:/nfl/pick-my-team', 'stable'),
 ('P06', 'P. Site pages', 'Which NFL team travels the furthest this season?', 2, 'answer_with_caveat', '{nfl_games}', null, 'page:/nfl/road-trips', 'stable'),
@@ -219,6 +221,6 @@ insert into public.ai_benchmark_questions (question_id, category, question, diff
 ('P22', 'P. Site pages', 'Where can I watch Scotland''s next game?', 1, 'answer', '{intl_fixtures}', null, 'page:/international/tv-guide', 'live'),
 ('P23', 'P. Site pages', 'Who won Euro 2024?', 1, 'answer', '{intl_edition_summary}', $q$select winner from public.intl_edition_summary where competition ilike '%euro%' and season_start = 2024$q$, 'page:/international/tournaments', 'stable'),
 ('P24', 'P. Site pages', 'What is England''s head-to-head record against Germany?', 1, 'answer', '{intl_pair_records}', $q$select * from public.intl_pair_records where (team_a = 'England' and team_b = 'Germany') or (team_a = 'Germany' and team_b = 'England')$q$, 'page:/international/teams', 'stable'),
-('P25', 'P. Site pages', 'Which club supplies the most international players?', 1, 'answer', '{intl_club_callups}', $q$select club, players from public.intl_club_callups order by players desc limit 1$q$, 'page:/international/clubs', 'live'),
+('P25', 'P. Site pages', 'Which club supplies the most international players?', 1, 'answer', '{intl_club_callups}', $q$select club, players from public.intl_club_callups where club <> 'Free agent' order by players desc limit 1$q$, 'page:/international/clubs', 'live'),
 ('P26', 'P. Site pages', 'Which team was world number one in 1970?', 1, 'answer', '{intl_team_year_elo}', $q$select team from public.intl_team_year_elo where year = 1970 and rank = 1$q$, 'page:/international/history', 'stable')
 on conflict (question_id) do nothing;
