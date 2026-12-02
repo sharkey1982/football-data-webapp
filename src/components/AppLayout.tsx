@@ -399,6 +399,7 @@ export default function AppLayout() {
         // Optimiser removed from Admin: it's a Fantasy feature, not an
         // operational one, and listing it twice implied two pages.
         // Editing tools first (Chris), then the operational views.
+        { to: '/admin', label: 'Admin home: Ask and sign-ups', matchPrefix: '/admin', exact: true },
         { to: '/admin/team-ratings', label: 'Team Strength Admin', matchPrefix: '/admin/team-ratings' },
         { to: '/fpl/tactical-roles', label: 'Tactical Roles', matchPrefix: '/fpl/tactical-roles' },
         { to: '/admin/lineup-compare', label: 'Line-ups v FFS', matchPrefix: '/admin/lineup-compare' },
