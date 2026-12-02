@@ -26,7 +26,9 @@ import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 // v2 (11 Oct 2026): ranking tools (compare_fixture_runs, best_fpl_combination,
 // compare_fpl_players), so comparisons are computed rather than done by the model.
 // v3 (1 Dec 2026): the user's own FPL team (get_fpl_team, fpl_transfer_options).
-const TOOLSET_VERSION = "ai_tools_v3";
+// v4 (2 Dec 2026): captain_options (simulated ranges, the best few options) and
+// link_pages (the site pages that go deeper), shown to visitors as a card.
+const TOOLSET_VERSION = "ai_tools_v4";
 const MAX_ROUNDS = 8;
 // The model's thinking counts against max_tokens (see evals/fpl incidents, 11 Oct).
 const MAX_TOKENS = 8000;
@@ -83,7 +85,14 @@ const TOOLS: ToolSpec[] = [
     parameters: { type: "object", properties: { entry_id: int("The FPL team ID (the number in the team's web address)"), gameweeks: int("How many gameweeks to sum projections over, default 1, max 6") }, required: ["entry_id"] } },
   { name: "fpl_transfer_options", description: "The best same-position replacements for one player in the manager's squad that the manager can afford (that player's selling price plus the bank), not already owned and keeping at most 3 per club, ranked by FixtureShark projected points over N gameweeks, with the gain over the player sold. Use this for any 'who should I buy/sell' question.",
     parameters: { type: "object", properties: { entry_id: int("The FPL team ID"), player_out: str("The player in the squad to sell"), gameweeks: int("Gameweeks to compare over, default 3, max 6"), limit: int("How many options, default 5, max 10") }, required: ["entry_id", "player_out"] } },
+  { name: "captain_options", description: "Captaincy for a gameweek: the best captain and the next few options, from the manager's starting XI when entry_id (FPL team ID) is given, else from every player. Each option: fixture, projected points, start chance, chance of a goal or assist, the middle 80% range and median of 20,000 simulated gameweeks, chance of 2 points or fewer and of 10 or more, and the chance he scores the most of the options listed; also the current captain, and pages on the site that go deeper. Use this for any captaincy question.",
+    parameters: { type: "object", properties: { entry_id: int("The FPL team ID, when the user gave one"), gameweek: int("Default the next gameweek"), limit: int("How many options, default 4, max 5") } } },
+  { name: "link_pages", description: "Point the visitor to one or two FixtureShark pages that go deeper than the answer: paths from your tool results' pages, or site pages such as /fpl/player-points, /fpl/rate-my-team, /fpl/compare, /fixtures, /table, /tv-guide. Call it once, before submit_answer.",
+    parameters: { type: "object", properties: { pages: { type: "array", maxItems: 2, items: { type: "object", properties: { path: str("Site path starting with /"), label: str("What the visitor will find there, under 8 words") }, required: ["path", "label"] } } }, required: ["pages"] } },
 ];
+// Tools answered here rather than by a database function.
+const LOCAL_TOOLS = new Set(["link_pages"]);
+const SAFE_PATH = /^\/(?!admin)[a-z0-9][a-z0-9\-\/]*(\?[a-z0-9_=&\-]*)?$/i;
 const DEFAULT_LIMITS: Record<string, number> = { get_fixtures: 5, get_results: 10, get_fpl_players: 10, get_fpl_projections: 10, get_tv_listings: 5 };
 
 const SUBMIT: ToolSpec = {
@@ -386,6 +395,12 @@ Deno.serve(async (req) => {
         const spec = TOOLS.find((t) => t.name === call.name);
         let result: any = null; let err: string | null = null;
         if (!spec) { err = `Unknown tool ${call.name}`; }
+        else if (LOCAL_TOOLS.has(call.name)) {
+          const pages = Array.isArray((call.input as any)?.pages) ? (call.input as any).pages : [];
+          const ok = pages.filter((x: any) => typeof x?.path === "string" && SAFE_PATH.test(x.path) && typeof x?.label === "string").slice(0, 2)
+            .map((x: any) => ({ path: x.path, label: String(x.label).slice(0, 80) }));
+          result = { pages: ok, note: ok.length ? "Shown to the visitor under the answer." : "No valid site paths given." };
+        }
         else {
           const { data, error: e } = await sb.rpc(`ai_tool_${call.name}`, { args: call.input ?? {} });
           if (e) err = e.message; else result = data;
@@ -443,7 +458,17 @@ Deno.serve(async (req) => {
       answer_type: run.answer_type,
       error: error ? "Ask the Shark couldn't finish that answer. Please try again or rephrase it." : null,
       follow_ups: Array.isArray(submitted?.follow_ups) ? submitted.follow_ups.filter((x: unknown) => typeof x === "string").slice(0, 3) : [],
-      tools: [...new Set(steps.filter((s) => !s.error && s.tool_name !== "submit_answer" && s.tool_name !== "find_entity").map((s) => s.tool_name))],
+      tools: [...new Set(steps.filter((s) => !s.error && s.tool_name !== "submit_answer" && s.tool_name !== "find_entity" && s.tool_name !== "link_pages").map((s) => s.tool_name))],
+      // Cards: tool results drawn as visuals (the figures come from the data, not the model's text).
+      cards: error ? [] : steps.filter((s) => !s.error && s.tool_name === "captain_options" && s.result && !s.result.error)
+        .slice(-1).map((s) => ({ kind: "captain", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, options: s.result.options, note: s.result.note })),
+      // Pages: the ones the model chose, else the captain tool's own.
+      pages: (() => {
+        const chosen = steps.filter((s) => s.tool_name === "link_pages" && s.result?.pages?.length).flatMap((s) => s.result.pages);
+        if (chosen.length) return chosen.slice(0, 2);
+        const cap = steps.find((s) => s.tool_name === "captain_options" && Array.isArray(s.result?.pages));
+        return cap ? cap.result.pages.slice(0, 2) : [];
+      })(),
       remaining: admit?.remaining ?? null,
       limit: admit?.limit ?? null,
     });

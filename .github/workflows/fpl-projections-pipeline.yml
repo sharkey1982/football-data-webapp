@@ -182,6 +182,16 @@ jobs:
           # Direct connection: no 8-second API limit (2026-10-05).
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
 
+      # Each player's spread of points for the next three gameweeks
+      # (public.fpl_points_distribution): Ask the Shark's captaincy card
+      # (Chris, 2 Dec 2026). Must not stop the pipeline.
+      - name: Simulate points distributions
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python scripts/fpl_points_distribution.py --gameweeks 3
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
       - name: Simulate final table
         run: python scripts/simulate_final_table.py
         env:

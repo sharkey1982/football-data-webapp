@@ -144,14 +144,18 @@ def load_gameweek(sb):
     return event, fixtures, players
 
 
-def simulate(players, fixtures, n_worlds, rng, with_base=False):
+def simulate(players, fixtures, n_worlds, rng, with_base=False, involvements=None):
     """Points matrix (worlds x players), linked through each fixture's simulated goals.
 
     Expected bonus and penalty/card points are added as fractions (right on
     average). with_base=True also returns the whole-number points without
     them, for blank chances: otherwise a 90-minute no-return scores about 2.9
     and never counts as a blank (2 or fewer). Fixed 22 Nov 2026 after Chris
-    spotted Haaland shown at 2% to blank while on a run of three blanks."""
+    spotted Haaland shown at 2% to blank while on a run of three blanks.
+
+    involvements: pass a list to also collect, per player, whether he scored
+    or assisted in each world (2 Dec 2026, Ask the Shark). No extra random
+    draws, so the points are identical with or without it."""
     fx_ids = sorted(fixtures)
     fx_index = {f: k for k, f in enumerate(fx_ids)}
     goals = {}
@@ -192,6 +196,8 @@ def simulate(players, fixtures, n_worlds, rng, with_base=False):
         s = s + 2 * (rng.random(n_worlds) < np.clip(p["p_dc"] * rel, 0, 1))
         if with_base:
             base[:, j] = s
+        if involvements is not None:
+            involvements.append((scored + assisted) > 0)
         s = s + p["bonus"] * rel + p["flat"] * rel
         pts[:, j] = s
     return (pts, base) if with_base else pts
