@@ -117,7 +117,7 @@ on:
       job:
         description: Which job
         type: choice
-        options: [f1, e1, f4, p5, p2, nfl_n0, nfl_n1, fpl_scoring_verify, analysis_squad_variance, analysis_captain_partnerships, backtest_depth_floor, backtest_depth_ties, backtest_depth_recency, backtest_depth_cover, backtest_depth_deep_backup, d1, x1, l1, m1, m1_fit_dry_run, p3, p3_check_data, analysis_transfer_captaincy, analysis_xg_vs_fdr]
+        options: [f1, e1, f4, p5, p2, nfl_n0, nfl_n1, fpl_scoring_verify, analysis_squad_variance, analysis_captain_partnerships, backtest_depth_floor, backtest_depth_ties, backtest_depth_recency, backtest_depth_cover, backtest_depth_deep_backup, d1, x1, l1, m1, m1_fit_dry_run, points_distribution, p3, p3_check_data, analysis_transfer_captaincy, analysis_xg_vs_fdr]
         default: f1
       open_holdout:
         description: "f1/e1/d1/x1/l1/m1/p3/f4/p5/p2/nfl_n1 only: score the sealed holdout (once only; p2 and nfl_n1 then score only the holdout)"
@@ -366,6 +366,17 @@ jobs:
           grep -E '"(status|rejection_reason|model_version|sot_blend|goals_per_shot_on_target|rho|home_advantage|converged|matches_used|warnings)"|attack=' /tmp/fit.log | head -40 | while IFS= read -r line; do echo "::notice::${line}"; done
           tail -5 /tmp/fit.log
           exit $STATUS
+      # Fill public.fpl_points_distribution now, outside the pipeline (2 Dec 2026).
+      - name: Points distributions
+        if: inputs.job == 'points_distribution'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest -q scripts/test_fpl_points_distribution.py
+          python scripts/fpl_points_distribution.py --gameweeks 3 2>&1 | tee /tmp/dist.log
+          grep -E '^GW|stored' /tmp/dist.log | while IFS= read -r line; do echo "::notice::${line}"; done
       - name: P3 (defensive contribution count model)
         if: inputs.job == 'p3' || inputs.job == 'p3_check_data'
         env:
