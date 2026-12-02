@@ -111,3 +111,25 @@ describe('captain card (2 Dec 2026)', () => {
     expect(screen.getByRole('link', { name: /Captain planner/ })).toHaveAttribute('href', '/fpl/player-points');
   });
 });
+
+describe('team card (2 Dec 2026)', () => {
+  it('draws the best XI by position with the captain, total and bench', async () => {
+    askShark.mockResolvedValue({
+      ...ANSWER, tools: ['best_fpl_xi'],
+      cards: [{ kind: 'xi', gameweek: 14, chosen_from: 'your squad', formation: '3-4-3', captain: 'Haaland', total_points: 50.7,
+        xi: [
+          { player: 'Verbruggen', pos: 'GK', points: 3.51, fixture: 'Wolves (away)' },
+          { player: 'Konsa', pos: 'DEF', points: 3.29 }, { player: 'De Cuyper', pos: 'DEF', points: 3.71 }, { player: 'Jacquet', pos: 'DEF', points: 2.81 },
+          { player: 'Tavernier', pos: 'MID', points: 6.13 }, { player: 'Groß', pos: 'MID', points: 4.5 }, { player: 'Palmer', pos: 'MID', points: 4.11 }, { player: 'Wirtz', pos: 'MID', points: 3.94 },
+          { player: 'Haaland', pos: 'FWD', points: 6.69, fixture: 'Brentford (away)' }, { player: 'N.Jackson', pos: 'FWD', points: 6.15 }, { player: 'Calvert-Lewin', pos: 'FWD', points: 5.84 },
+        ],
+        bench: [{ player: 'Kinsky', pos: 'GK', points: 0.1 }, { player: 'Rogers', pos: 'MID', points: 3.2 }] }],
+    });
+    renderAsk({ pathname: '/ask', search: '?q=best%20XI', state: { ask: true } });
+    const fig = await screen.findByRole('figure', { name: 'Starting XI for gameweek 14' });
+    expect(fig).toHaveTextContent('3-4-3');
+    expect(fig).toHaveTextContent('50.7');
+    expect(fig).toHaveTextContent('HaalandC Brentford (away)');
+    expect(fig).toHaveTextContent('Bench: Kinsky 0.1 · Rogers 3.2');
+  });
+});
