@@ -28,7 +28,9 @@ import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 // v3 (1 Dec 2026): the user's own FPL team (get_fpl_team, fpl_transfer_options).
 // v4 (2 Dec 2026): captain_options (simulated ranges, the best few options) and
 // link_pages (the site pages that go deeper), shown to visitors as a card.
-const TOOLSET_VERSION = "ai_tools_v4";
+// v5 (2 Dec 2026): best_fpl_xi (your 15, or everyone regardless of price) and
+// optimal_fpl_squad (the site's Optimiser within a budget), shown as a team card.
+const TOOLSET_VERSION = "ai_tools_v5";
 const MAX_ROUNDS = 8;
 // The model's thinking counts against max_tokens (see evals/fpl incidents, 11 Oct).
 const MAX_TOKENS = 8000;
@@ -53,6 +55,7 @@ const DEFAULT_MODEL = "claude-sonnet-5";
 type ToolSpec = { name: string; description: string; parameters: Record<string, unknown> };
 const str = (description: string) => ({ type: "string", description });
 const int = (description: string) => ({ type: "integer", description });
+const num = (description: string) => ({ type: "number", description });
 
 const TOOLS: ToolSpec[] = [
   { name: "find_entity", description: "Look up a team, competition or FPL player by name. Returns the matching entity, or candidates when the name is ambiguous.",
@@ -87,11 +90,15 @@ const TOOLS: ToolSpec[] = [
     parameters: { type: "object", properties: { entry_id: int("The FPL team ID"), player_out: str("The player in the squad to sell"), gameweeks: int("Gameweeks to compare over, default 3, max 6"), limit: int("How many options, default 5, max 10") }, required: ["entry_id", "player_out"] } },
   { name: "captain_options", description: "Captaincy for a gameweek: the best captain and the next few options, from the manager's starting XI when entry_id (FPL team ID) is given, else from every player. Each option: fixture, projected points, start chance, chance of a goal or assist, the middle 80% range and median of 20,000 simulated gameweeks, chance of 2 points or fewer and of 10 or more, and the chance he scores the most of the options listed; also the current captain, and pages on the site that go deeper. Use this for any captaincy question.",
     parameters: { type: "object", properties: { entry_id: int("The FPL team ID, when the user gave one"), gameweek: int("Default the next gameweek"), limit: int("How many options, default 4, max 5") } } },
+  { name: "best_fpl_xi", description: "The highest-projected legal FPL starting XI for a gameweek, over every legal formation, with each player's fixture, projected points and range, the captain, and the total. With entry_id (the FPL team ID): from the manager's own 15, with the bench. Without: from every player regardless of price (at most 3 per club). For a team within a budget use optimal_fpl_squad.",
+    parameters: { type: "object", properties: { entry_id: int("The FPL team ID, when the user gave one"), gameweek: int("Default the next gameweek") } } },
+  { name: "optimal_fpl_squad", description: "The site's Optimiser: the best legal 15-man FPL squad within a budget (default 100.0, in £m) for the next gameweek or the next few, with the starting XI, formation, captain, bench order and the squad's cost. Use for 'best team', 'best XI' or 'best squad' questions without an FPL team ID, or with a budget.",
+    parameters: { type: "object", properties: { budget: num("Budget in £m, default 100.0"), gameweeks: int("How many gameweeks ahead to plan for, 1-5, default 1") } } },
   { name: "link_pages", description: "Point the visitor to one or two FixtureShark pages that go deeper than the answer: paths from your tool results' pages, or site pages such as /fpl/player-points, /fpl/rate-my-team, /fpl/compare, /fixtures, /table, /tv-guide. Call it once, before submit_answer.",
     parameters: { type: "object", properties: { pages: { type: "array", maxItems: 2, items: { type: "object", properties: { path: str("Site path starting with /"), label: str("What the visitor will find there, under 8 words") }, required: ["path", "label"] } } }, required: ["pages"] } },
 ];
 // Tools answered here rather than by a database function.
-const LOCAL_TOOLS = new Set(["link_pages"]);
+const LOCAL_TOOLS = new Set(["link_pages", "optimal_fpl_squad"]);
 const SAFE_PATH = /^\/(?!admin)[a-z0-9][a-z0-9\-\/]*(\?[a-z0-9_=&\-]*)?$/i;
 const DEFAULT_LIMITS: Record<string, number> = { get_fixtures: 5, get_results: 10, get_fpl_players: 10, get_fpl_projections: 10, get_tv_listings: 5 };
 
@@ -136,6 +143,52 @@ const CAP_MESSAGES: Record<string, string> = {
   day_cap: "Ask the Shark has answered all it can for today. It'll be back tomorrow.",
   month_cap: "Ask the Shark has answered all it can this month. It'll be back on the 1st.",
 };
+
+// The site's Optimiser (supabase/functions/fpl-optimize-squad), called for
+// optimal_fpl_squad. Returns the XI for the first gameweek in the card's shape.
+async function optimalSquad(sb: any, input: any): Promise<any> {
+  const budget = Math.min(110, Math.max(80, Number(input?.budget ?? 100) || 100));
+  const weeks = Math.min(5, Math.max(1, Math.round(Number(input?.gameweeks ?? 1) || 1)));
+  const { data: season } = await sb.rpc("fpl_current_season_id");
+  const { data: gws } = await sb.from("fpl_gameweeks").select("fpl_event_id").eq("season_id", season)
+    .gt("deadline_time", new Date().toISOString()).order("fpl_event_id").limit(1);
+  const from = gws?.[0]?.fpl_event_id;
+  if (!from) throw new Error("No gameweek ahead.");
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/fpl-optimize-squad`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+    body: JSON.stringify({ from_matchweek: from, to_matchweek: from + weeks - 1, budget }),
+    signal: AbortSignal.timeout(40000),
+  });
+  const out = await res.json().catch(() => null);
+  if (!res.ok || !out || out.error) throw new Error(out?.error ?? `Optimiser answered ${res.status}`);
+  const plan = out.weekly_plan?.[0];
+  if (!plan) throw new Error("The Optimiser returned no plan.");
+  const POS = ["", "GK", "DEF", "MID", "FWD"];
+  const byName = new Map((out.squad ?? []).map((p: any) => [p.name, p]));
+  const row = (name: string) => {
+    const p: any = byName.get(name) ?? {};
+    const opp = p.gw_opponent?.[from];
+    return { player: name, team: p.team ?? null, pos: POS[p.position] ?? null, price: p.price ?? null,
+             points: p.gw_xpts?.[from] != null ? Math.round(p.gw_xpts[from] * 100) / 100 : null,
+             fixture: opp ? `${opp.team} (${opp.is_home ? "home" : "away"})` : null };
+  };
+  const xi = (plan.xi ?? []).map(row).sort((a: any, b: any) => ["GK", "DEF", "MID", "FWD"].indexOf(a.pos) - ["GK", "DEF", "MID", "FWD"].indexOf(b.pos));
+  const inXi = new Set(plan.xi ?? []);
+  const bench = (out.squad ?? []).filter((p: any) => !inXi.has(p.name)).map((p: any) => row(p.name))
+    .sort((a: any, b: any) => (a.pos === "GK" ? -1 : b.pos === "GK" ? 1 : (plan.bench_order ?? []).indexOf(a.player) - (plan.bench_order ?? []).indexOf(b.player)));
+  return {
+    tool: "optimal_fpl_squad", kind: "model", source: ["fpl-optimize-squad (the site's Optimiser)"],
+    gameweek: from, gameweeks_planned: weeks, budget, squad_cost: out.budget_used, bank: out.bank,
+    chosen_from: `the best £${budget.toFixed(1)}m squad` + (weeks > 1 ? ` for GW${from}-${from + weeks - 1}` : ""),
+    formation: plan.formation, captain: plan.captain, vice_captain: plan.vice_captain,
+    total_points: Math.round((plan.xi_xpts ?? 0) * 10) / 10, xi, bench,
+    note: `Model estimates for GW${from}, before the captain's doubling. A full legal 15 within £${budget.toFixed(1)}m` +
+      (weeks > 1 ? `, chosen for GW${from}-${from + weeks - 1}` : "") + "; the XI and captain are for the first gameweek.",
+    pages: [{ path: "/fpl/optimal-squad", label: "Optimiser: change the budget or gameweeks" },
+            { path: "/fpl/player-points", label: "Every player's projections" }],
+  };
+}
 
 // ---------------------------------------------------------------- provider
 type ToolCall = { id: string; name: string; input: Record<string, unknown> };
@@ -395,6 +448,9 @@ Deno.serve(async (req) => {
         const spec = TOOLS.find((t) => t.name === call.name);
         let result: any = null; let err: string | null = null;
         if (!spec) { err = `Unknown tool ${call.name}`; }
+        else if (call.name === "optimal_fpl_squad") {
+          try { result = await optimalSquad(sb, call.input ?? {}); } catch (e) { err = e instanceof Error ? e.message : String(e); }
+        }
         else if (LOCAL_TOOLS.has(call.name)) {
           const pages = Array.isArray((call.input as any)?.pages) ? (call.input as any).pages : [];
           const ok = pages.filter((x: any) => typeof x?.path === "string" && SAFE_PATH.test(x.path) && typeof x?.label === "string").slice(0, 2)
@@ -460,13 +516,19 @@ Deno.serve(async (req) => {
       follow_ups: Array.isArray(submitted?.follow_ups) ? submitted.follow_ups.filter((x: unknown) => typeof x === "string").slice(0, 3) : [],
       tools: [...new Set(steps.filter((s) => !s.error && s.tool_name !== "submit_answer" && s.tool_name !== "find_entity" && s.tool_name !== "link_pages").map((s) => s.tool_name))],
       // Cards: tool results drawn as visuals (the figures come from the data, not the model's text).
-      cards: error ? [] : steps.filter((s) => !s.error && s.tool_name === "captain_options" && s.result && !s.result.error)
-        .slice(-1).map((s) => ({ kind: "captain", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, options: s.result.options, note: s.result.note })),
+      cards: error ? [] : [
+        ...steps.filter((s) => !s.error && s.tool_name === "captain_options" && s.result && !s.result.error)
+          .slice(-1).map((s) => ({ kind: "captain", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, options: s.result.options, note: s.result.note })),
+        ...steps.filter((s) => !s.error && (s.tool_name === "best_fpl_xi" || s.tool_name === "optimal_fpl_squad") && s.result && !s.result.error)
+          .slice(-1).map((s) => ({ kind: "xi", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, formation: s.result.formation,
+            xi: s.result.xi, bench: s.result.bench ?? null, captain: s.result.captain, total_points: s.result.total_points,
+            cost: s.result.squad_cost ?? null, budget: s.result.budget ?? null, note: s.result.note })),
+      ],
       // Pages: the ones the model chose, else the captain tool's own.
       pages: (() => {
         const chosen = steps.filter((s) => s.tool_name === "link_pages" && s.result?.pages?.length).flatMap((s) => s.result.pages);
         if (chosen.length) return chosen.slice(0, 2);
-        const cap = steps.find((s) => s.tool_name === "captain_options" && Array.isArray(s.result?.pages));
+        const cap = steps.find((s) => ["captain_options", "best_fpl_xi", "optimal_fpl_squad"].includes(s.tool_name) && Array.isArray(s.result?.pages));
         return cap ? cap.result.pages.slice(0, 2) : [];
       })(),
       remaining: admit?.remaining ?? null,
