@@ -11,7 +11,10 @@
 //
 // Callers: a signed-in admin (the /admin/ai-lab page), or a holder of the
 // internal run token stored in ai_lab_settings (the batch queue,
-// ai_lab_process_queue(), and testing). The
+// ai_lab_process_queue(), and testing), or anyone with { mode: "public" }
+// (Ask the Shark on /ask, 2 Dec 2026): fixed model and prompt, admitted by
+// public.ask_public_admit (per-visitor and spend caps), logged with
+// channel 'public', and answered with a trimmed response. The
 // Anthropic key never leaves this function (secret ANTHROPIC_API_KEY).
 //
 // Structure: provider adapters (only Anthropic so far) behind one interface;
@@ -102,6 +105,27 @@ const SUBMIT: ToolSpec = {
     },
     required: ["answer_type", "facts_used", "answer"],
   },
+};
+
+// Public Ask: the same submit plus follow-up questions for the visitor.
+const PUBLIC_SUBMIT: ToolSpec = {
+  ...SUBMIT,
+  parameters: {
+    ...SUBMIT.parameters,
+    properties: {
+      answer_type: (SUBMIT.parameters as any).properties.answer_type,
+      facts_used: (SUBMIT.parameters as any).properties.facts_used,
+      follow_ups: { type: "array", maxItems: 3, items: { type: "string" }, description: "2 or 3 short follow-up questions, as the visitor would ask them" },
+      answer: (SUBMIT.parameters as any).properties.answer,
+    },
+  },
+};
+const PUBLIC_MAX_QUESTION = 600;
+const CAP_MESSAGES: Record<string, string> = {
+  off: "Ask the Shark is switched off for now. Please try again later.",
+  visitor_cap: "That's today's questions used up. Ask the Shark resets at midnight UK time.",
+  day_cap: "Ask the Shark has answered all it can for today. It'll be back tomorrow.",
+  month_cap: "Ask the Shark has answered all it can this month. It'll be back on the 1st.",
 };
 
 // ---------------------------------------------------------------- provider
@@ -246,30 +270,54 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-  const auth = await authorise(req, sb);
-  if (!auth.ok) return json({ error: auth.why }, 403);
-
   const body = await req.json().catch(() => ({}));
-  const model: string = body.model ?? DEFAULT_MODEL;
-  const promptId: string = body.prompt_id ?? "analyst_v3";
+  const isPublic = body?.mode === "public" && !req.headers.get("x-ai-lab-token");
+  let auth: { ok: boolean; userId: string | null; why?: string } = { ok: true, userId: null };
+  let admit: any = null;
+  let model: string = body.model ?? DEFAULT_MODEL;
+  let promptId: string = body.prompt_id ?? "analyst_v3";
+  let question: string = body.question ?? "";
+
+  if (isPublic) {
+    // Public Ask: no sign-in; fixed model and prompt; caps in ask_public_admit.
+    question = String(question).trim().slice(0, PUBLIC_MAX_QUESTION);
+    if (question.length < 4) return json({ error: "Type a question first." }, 400);
+    const fplId = String(body.fpl_id ?? "").trim();
+    if (/^\d{1,8}$/.test(fplId) && !/FPL team ID/i.test(question)) question = `My FPL team ID is ${fplId}. ${question}`;
+    const client = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip")
+      ?? (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() ?? "unknown";
+    const { data: a, error: ae } = await sb.rpc("ask_public_admit", { p_client: client });
+    if (ae) return json({ error: "Ask the Shark is unavailable just now." }, 503);
+    if (!a?.ok) return json({ error: CAP_MESSAGES[a?.reason] ?? CAP_MESSAGES.off, reason: a?.reason }, 429);
+    admit = a;
+    const { data: pr } = await sb.from("ai_lab_settings").select("value").eq("key", "ask_public_prompt").maybeSingle();
+    model = DEFAULT_MODEL;
+    promptId = typeof pr?.value === "string" ? pr.value : "ask_public_v1";
+  } else {
+    auth = await authorise(req, sb);
+    if (!auth.ok) return json({ error: auth.why }, 403);
+  }
+
   const cfg = MODELS[model];
   if (!cfg) return json({ error: `Unknown model ${model}. Known: ${Object.keys(MODELS).join(", ")}` }, 400);
   const provider = PROVIDERS[cfg.provider];
 
-  // Spend guard: recorded cost this calendar month.
-  const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
-  const [{ data: limitRow }, { data: spentRows }] = await Promise.all([
-    sb.from("ai_lab_settings").select("value").eq("key", "monthly_cost_limit_usd").maybeSingle(),
-    sb.from("ai_runs").select("cost_usd").gte("created_at", monthStart),
-  ]);
-  const spent = (spentRows ?? []).reduce((a: number, r: any) => a + Number(r.cost_usd ?? 0), 0);
-  const limit = Number(limitRow?.value ?? 20);
-  if (spent >= limit) return json({ error: `Monthly AI Lab limit reached: $${spent.toFixed(2)} of $${limit}.` }, 429);
+  // Spend guard for the AI Lab: its own recorded cost this calendar month
+  // (public Ask has its own caps, in ask_public_admit).
+  if (!isPublic) {
+    const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+    const [{ data: limitRow }, { data: spentRows }] = await Promise.all([
+      sb.from("ai_lab_settings").select("value").eq("key", "monthly_cost_limit_usd").maybeSingle(),
+      sb.from("ai_runs").select("cost_usd").eq("channel", "lab").gte("created_at", monthStart),
+    ]);
+    const spent = (spentRows ?? []).reduce((a: number, r: any) => a + Number(r.cost_usd ?? 0), 0);
+    const limit = Number(limitRow?.value ?? 20);
+    if (spent >= limit) return json({ error: `Monthly AI Lab limit reached: $${spent.toFixed(2)} of $${limit}.` }, 429);
+  }
 
   // Question: benchmark or free text.
   let q: any = null;
-  let question: string = body.question ?? "";
-  if (body.question_id) {
+  if (body.question_id && !isPublic) {
     const { data } = await sb.from("ai_benchmark_questions").select("*").eq("question_id", body.question_id).maybeSingle();
     if (!data) return json({ error: `Unknown question_id ${body.question_id}` }, 400);
     q = data; question = data.question;
@@ -294,7 +342,7 @@ Deno.serve(async (req) => {
   try {
     while (rounds < MAX_ROUNDS && !submitted) {
       rounds++;
-      const turn = await provider.turn(system, messages, [...TOOLS, SUBMIT], model);
+      const turn = await provider.turn(system, messages, [...TOOLS, isPublic ? PUBLIC_SUBMIT : SUBMIT], model);
       usage.in += turn.usage.in; usage.out += turn.usage.out; usage.cacheRead += turn.usage.cacheRead; usage.cacheWrite += turn.usage.cacheWrite;
       stop = turn.stop; finalText = turn.text || finalText;
       if (turn.stop === "max_tokens") { error = `Cut off at max_tokens (${MAX_TOKENS}) in round ${rounds}.`; break; }
@@ -346,9 +394,10 @@ Deno.serve(async (req) => {
     facts_used: submitted?.facts_used ?? null, stop_reason: stop, rounds,
     input_tokens: usage.in, output_tokens: usage.out, cache_read_tokens: usage.cacheRead, cache_write_tokens: usage.cacheWrite,
     cost_usd: Number(cost.toFixed(5)), latency_ms: Date.now() - started, error, created_by: auth.userId,
+    channel: isPublic ? "public" : "lab", client_hash: admit?.client_hash ?? null,
   };
   const { data: saved, error: saveErr } = await sb.from("ai_runs").insert(run).select("run_id").single();
-  if (saveErr) return json({ error: `Could not save run: ${saveErr.message}`, run, steps }, 500);
+  if (saveErr) return json({ error: isPublic ? "Ask the Shark couldn't answer just now." : `Could not save run: ${saveErr.message}`, ...(isPublic ? {} : { run, steps }) }, 500);
   const runId = saved.run_id;
   if (steps.length) await sb.from("ai_run_steps").insert(steps.map((s) => ({ run_id: runId, ...s })));
   // Batch queue (ai_batch_items): this question is done for its batch.
@@ -366,5 +415,19 @@ Deno.serve(async (req) => {
   const g = grade(q, run, steps);
   await sb.from("ai_auto_grades").insert({ run_id: runId, grader: GRADER, checks: g.checks, passed: g.passed, total: g.total });
 
+  if (isPublic) {
+    // Trimmed for visitors: no internals, no raw tool data.
+    if (error) console.error("public ask run", runId, error);
+    return json({
+      run_id: runId,
+      answer: error ? null : run.answer,
+      answer_type: run.answer_type,
+      error: error ? "Ask the Shark couldn't finish that answer. Please try again or rephrase it." : null,
+      follow_ups: Array.isArray(submitted?.follow_ups) ? submitted.follow_ups.filter((x: unknown) => typeof x === "string").slice(0, 3) : [],
+      tools: [...new Set(steps.filter((s) => !s.error && s.tool_name !== "submit_answer" && s.tool_name !== "find_entity").map((s) => s.tool_name))],
+      remaining: admit?.remaining ?? null,
+      limit: admit?.limit ?? null,
+    });
+  }
   return json({ run_id: runId, run, steps, truth, grade: g });
 });
