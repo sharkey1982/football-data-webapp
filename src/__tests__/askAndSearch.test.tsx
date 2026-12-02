@@ -47,7 +47,7 @@ describe('Ask the Shark page', () => {
     await screen.findByText('Groß (Brighton) projects 15.48 points.');
     expect(askShark).toHaveBeenCalledTimes(1);
     expect(askShark.mock.calls[0][0]).toBe('Who should I captain?');
-    expect(screen.getByText('4 questions left today.')).toBeInTheDocument();
+    expect(screen.getByText('4 left today')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'FixtureShark projected points' })).toHaveAttribute('href', '/fpl');
     expect(screen.getByRole('button', { name: 'What about defenders?' })).toBeInTheDocument();
   });
@@ -86,5 +86,28 @@ describe('site search: pages', () => {
   });
   it('never offers admin pages', () => {
     expect(searchPages('admin').every((h) => !h.path.startsWith('/admin'))).toBe(true);
+  });
+});
+
+describe('captain card (2 Dec 2026)', () => {
+  it('draws the options from the tool data, with the page links under the answer', async () => {
+    askShark.mockResolvedValue({
+      ...ANSWER, tools: ['captain_options'],
+      cards: [{ kind: 'captain', gameweek: 14, chosen_from: 'your starting XI', options: [
+        { player: 'Haaland', fixture: 'Brentford (away)', projected_points: 6.73, start_chance: 0.88, chance_goal_or_assist: 0.55, median: 6,
+          range_10_to_90: [1, 12], chance_2_or_fewer: 0.45, chance_10_plus: 0.23, chance_most_points_of_these: 0.34, is_current_captain: true },
+        { player: 'Tavernier', fixture: 'Hull City (home)', projected_points: 6.2, start_chance: 0.88, chance_goal_or_assist: 0.5, median: 6,
+          range_10_to_90: [1, 12], chance_2_or_fewer: 0.31, chance_10_plus: 0.18, chance_most_points_of_these: 0.29 },
+      ] }],
+      pages: [{ path: '/fpl/player-points', label: 'Captain planner' }],
+    });
+    renderAsk({ pathname: '/ask', search: '?q=Who%20should%20I%20captain%3F', state: { ask: true } });
+    const fig = await screen.findByRole('figure', { name: 'Captain options for gameweek 14' });
+    expect(fig).toHaveTextContent('Haaland');
+    expect(fig).toHaveTextContent('Brentford (away)');
+    expect(fig).toHaveTextContent('6.7');
+    expect(fig).toHaveTextContent('34%');
+    expect(fig).toHaveTextContent('blanks 45%');
+    expect(screen.getByRole('link', { name: /Captain planner/ })).toHaveAttribute('href', '/fpl/player-points');
   });
 });

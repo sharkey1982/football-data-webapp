@@ -10,6 +10,7 @@
 
 import { supabase } from './supabase';
 import { TOOL_SOURCES } from './aiLabApi';
+import type { CaptainCardData } from '../components/CaptainCard';
 
 export type AskResult = {
   run_id: number;
@@ -20,6 +21,10 @@ export type AskResult = {
   tools: string[];
   remaining: number | null;
   limit: number | null;
+  /** Tool results drawn as pictures (ai_tools_v4): the captain card so far. */
+  cards?: CaptainCardData[];
+  /** One or two site pages that go deeper. */
+  pages?: { path: string; label: string }[];
 };
 
 export class AskLimitError extends Error {
@@ -78,4 +83,13 @@ export function looksLikeQuestion(text: string): boolean {
 /** The address of the Ask page with a question filled in. */
 export function askPath(question: string): string {
   return `/ask?q=${encodeURIComponent(question.trim())}`;
+}
+
+/** The best few captains across the game for the next gameweek (FPL landing
+ * page): the same figures as Ask the Shark's captain card. Null when none. */
+export async function getCaptainPicks(): Promise<CaptainCardData | null> {
+  const { data, error } = await (supabase as unknown as { rpc: (n: string) => Promise<{ data: unknown; error: unknown }> }).rpc('fpl_captain_picks');
+  if (error || !data || typeof data !== 'object') return null;
+  const card = data as CaptainCardData;
+  return Array.isArray(card.options) && card.options.length ? card : null;
 }

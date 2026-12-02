@@ -13,7 +13,7 @@ import type { TriviaFact } from '../../lib/landingApi';
 import { TriviaCarousel } from '../TriviaCarousel';
 import { GameCard, type BeatTheSharkGame } from '../GameCard';
 
-export const HUB_LINK = 'text-pitch-800 hover:text-pitch-700 underline underline-offset-2';
+export const HUB_LINK = 'text-pitch-800 font-semibold hover:text-ink-900 underline-offset-2 hover:underline';
 
 /** A white card with a titled band: the unit "this week" is built from. */
 export function HubCard({ title, more, children, className = '', testId }: {
@@ -24,9 +24,9 @@ export function HubCard({ title, more, children, className = '', testId }: {
   testId?: string;
 }) {
   return (
-    <section className={`bg-white border border-chalk-300 rounded-lg overflow-hidden ${className}`} data-testid={testId}>
-      <div className="flex items-baseline justify-between gap-3 px-4 py-3 bg-chalk-200 border-b border-chalk-300">
-        <h2 className="font-display uppercase tracking-wide text-lg text-ink-900">{title}</h2>
+    <section className={`bg-white rounded-2xl shadow-sm ring-1 ring-chalk-300/60 overflow-hidden ${className}`} data-testid={testId}>
+      <div className="flex items-baseline justify-between gap-3 px-4 pt-4 pb-2">
+        <h2 className="font-display font-extrabold tracking-tight text-lg text-ink-900">{title}</h2>
         {more && (
           <Link to={more.to} className={`${HUB_LINK} text-sm whitespace-nowrap`}>
             {more.label} &rarr;
@@ -46,12 +46,12 @@ export function HubNote({ children }: { children: ReactNode }) {
 /** Every page in the section, in groups named for what people come to do. */
 export function HubPageList({ title, groups }: { title: string; groups: { name: string; links: JourneyLink[] }[] }) {
   return (
-    <section aria-labelledby="hub-all-pages" className="border-t-2 border-pitch-900 pt-5 space-y-4">
-      <h2 id="hub-all-pages" className="font-display uppercase tracking-wide text-2xl text-ink-900">{title}</h2>
+    <section aria-labelledby="hub-all-pages" className="border-t border-chalk-300 pt-5 space-y-4">
+      <h2 id="hub-all-pages" className="font-display font-extrabold tracking-tight text-2xl text-ink-900">{title}</h2>
       <div className="grid gap-x-8 gap-y-6 grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
         {groups.map((g) => (
           <div key={g.name}>
-            <h3 className="font-mono text-xs uppercase tracking-widest text-amber-700 mb-2">{g.name}</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-pitch-800 mb-2">{g.name}</h3>
             <ul className="space-y-1.5">
               {g.links.map((l) => (
                 <li key={l.to}>
@@ -73,7 +73,7 @@ export function HubPageList({ title, groups }: { title: string; groups: { name: 
 export function HubPlayStrip({ trivia, game }: { trivia: TriviaFact[]; game?: BeatTheSharkGame }) {
   if (trivia.length === 0 && !game) return null;
   return (
-    <div className="rounded-xl bg-pitch-950 border border-pitch-700 p-5 sm:p-8 space-y-6">
+    <div className="rounded-2xl bg-pitch-900 p-5 sm:p-8 space-y-6">
       {trivia.length > 0 && <TriviaCarousel facts={trivia} />}
       {game && <GameCard game={game} />}
     </div>
@@ -85,8 +85,8 @@ export function HubHeader({ eyebrow, title, children }: { eyebrow: string; title
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">{eyebrow}</p>
-        <h1 className="font-display uppercase tracking-wide text-3xl sm:text-5xl text-ink-900 mt-1">{title}</h1>
+        <p className="text-xs font-bold text-pitch-800">{eyebrow}</p>
+        <h1 className="font-display font-black tracking-tight text-4xl sm:text-5xl text-ink-900 mt-1">{title}</h1>
       </div>
       {children}
     </header>

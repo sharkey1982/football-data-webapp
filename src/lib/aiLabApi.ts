@@ -313,6 +313,7 @@ export const TOOL_SOURCES: Record<string, { label: string; kind: 'data' | 'model
   compare_fpl_players: { label: 'FPL data and FixtureShark projections, side by side', kind: 'model', to: '/fpl' },
   get_fpl_team: { label: 'Your FPL squad (FPL) with FixtureShark projections', kind: 'model', to: '/fpl/rate-my-team' },
   fpl_transfer_options: { label: 'Transfer options by FixtureShark projected points', kind: 'model', to: '/fpl/rate-my-team' },
+  captain_options: { label: 'FixtureShark simulated points (20,000 gameweeks)', kind: 'model', to: '/fpl/player-points' },
 };
 
 /** The question as sent: the FPL team ID, when given, goes in front so the

@@ -201,7 +201,7 @@ export default function TeamOfTheWeekPage({ initialData }: { initialData?: TeamO
                   height: 'clamp(2rem, 7vw, 2.6rem)',
                   // Shaded by score relative to the best in the XI, so
                   // the standout performers read at a glance.
-                  backgroundColor: `rgba(227, 180, 85, ${0.25 + (p.points / maxPoints) * 0.75})`,
+                  backgroundColor: `rgba(61, 220, 132, ${0.25 + (p.points / maxPoints) * 0.75})`,
                 }}
               >
                 <span className="font-mono text-xs text-ink-900 font-medium tabular-nums">{p.points}</span>

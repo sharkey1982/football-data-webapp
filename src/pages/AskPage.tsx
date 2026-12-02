@@ -19,6 +19,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useDocumentHead } from '../hooks/useDocumentHead';
 import { AskLimitError, answerSources, askShark, type AskResult } from '../lib/askApi';
 import { readStoredFplId, storeFplId } from '../lib/fplIdStore';
+import CaptainCard from '../components/CaptainCard';
 
 const EXAMPLES = [
   'Who should I captain this gameweek?',
@@ -94,13 +95,13 @@ export default function AskPage() {
   const out = remaining === 0;
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-2xl mx-auto space-y-5">
       <header className="space-y-2">
-        <p className="font-mono text-xs uppercase tracking-widest text-amber-700">FixtureShark · AI preview</p>
-        <h1 className="font-display text-3xl font-semibold uppercase tracking-wide text-ink-900">Ask the Shark</h1>
+        <p className="text-xs font-bold text-pitch-800">AI preview</p>
+        <h1 className="font-display text-4xl font-black tracking-tight text-ink-900">Ask the Shark</h1>
         <p className="text-ink-700">
-          Questions about fixtures, results, tables, FPL players and projections, your own FPL team, club accounts and TV, answered from
-          FixtureShark’s data with the sources. It doesn’t cover the NFL, tennis or international football yet, and it doesn’t give betting tips.
+          Fixtures, results, tables, FPL players and projections, your own FPL team, club accounts and TV, answered from FixtureShark’s data. Not
+          the NFL, tennis or international football yet, and no betting tips.
         </p>
       </header>
 
@@ -109,7 +110,7 @@ export default function AskPage() {
           e.preventDefault();
           submit(q);
         }}
-        className="space-y-3 rounded-lg border border-pitch-700 bg-pitch-900 p-4 text-chalk-100"
+        className="space-y-3 rounded-2xl bg-pitch-900 p-4 text-chalk-100"
       >
         <label htmlFor="ask-q" className="sr-only">
           Your question
@@ -122,37 +123,37 @@ export default function AskPage() {
             placeholder="e.g. Who should I captain?"
             maxLength={600}
             disabled={busy}
-            className="min-w-0 flex-1 rounded border border-pitch-700 bg-white px-3 py-2 text-base text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="min-w-0 flex-1 rounded-xl border-0 bg-white px-3.5 py-3 text-base text-ink-900 placeholder:text-ink-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
           />
           <button
             type="submit"
             disabled={busy || q.trim().length < 4 || out}
-            className="rounded bg-amber-500 px-4 font-semibold text-ink-900 hover:bg-amber-400 disabled:opacity-50"
+            className="rounded-xl bg-amber-500 px-5 font-bold text-ink-900 hover:bg-amber-400 disabled:opacity-50"
           >
             {busy ? 'Thinking…' : 'Ask'}
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label htmlFor="ask-fpl" className="text-chalk-200">
-            Your FPL team ID (optional, for questions about your team)
+            Your FPL team ID
           </label>
           <input
             id="ask-fpl"
             inputMode="numeric"
             value={fplId}
             onChange={(e) => setFplId(e.target.value.replace(/\D/g, '').slice(0, 8))}
-            placeholder="e.g. 1234567"
-            className="w-32 rounded border border-pitch-700 bg-white px-2 py-1 text-ink-900"
+            placeholder="optional"
+            className="w-28 rounded-lg border-0 bg-white px-2.5 py-1.5 text-ink-900"
           />
           <Link to="/fpl/rate-my-team" className="text-amber-400 underline underline-offset-2">
             Where to find it
           </Link>
+          {remaining != null && (
+            <span className="ml-auto text-xs text-chalk-300" aria-live="polite">
+              {remaining === 0 ? 'None left today' : `${remaining} left today`}
+            </span>
+          )}
         </div>
-        {remaining != null && (
-          <p className="text-xs text-chalk-300" aria-live="polite">
-            {remaining === 0 ? 'No questions left today: Ask the Shark resets at midnight UK time.' : `${remaining} question${remaining === 1 ? '' : 's'} left today.`}
-          </p>
-        )}
       </form>
 
       {busy && (
@@ -163,10 +164,10 @@ export default function AskPage() {
 
       {turns.length === 0 && !busy && (
         <section aria-label="Example questions" className="space-y-2">
-          <h2 className="font-mono text-xs uppercase tracking-widest text-ink-500">Try</h2>
+          <h2 className="text-xs font-bold text-ink-500">Try</h2>
           <div className="flex flex-wrap gap-2">
             {EXAMPLES.map((ex) => (
-              <button key={ex} type="button" onClick={() => submit(ex)} className="rounded-full border border-chalk-300 bg-white px-3 py-1 text-left text-sm hover:bg-chalk-200">
+              <button key={ex} type="button" onClick={() => submit(ex)} className="rounded-xl bg-chalk-200 px-3 py-2 text-left text-sm font-medium text-ink-900 hover:bg-chalk-300">
                 {ex}
               </button>
             ))}
@@ -175,58 +176,69 @@ export default function AskPage() {
       )}
 
       {turns.map((t, i) => (
-        <article key={`${turns.length - i}`} className="space-y-3 rounded-lg border border-chalk-300 bg-white p-4" aria-label={`Answer to: ${t.question}`}>
-          <p className="font-medium text-ink-900">{t.question}</p>
-          {t.error ? (
-            <p className={`text-sm ${t.limited ? 'text-ink-700' : 'text-red-800'}`}>{t.error}</p>
-          ) : t.result?.error ? (
-            <p className="text-sm text-red-800">{t.result.error}</p>
-          ) : (
-            t.result && (
-              <>
-                {t.result.answer_type && TYPE_NOTE[t.result.answer_type] && t.result.answer_type !== 'refused' && (
-                  <p className="rounded border border-chalk-300 bg-chalk-100 px-2 py-1 text-sm text-ink-700">{TYPE_NOTE[t.result.answer_type]}</p>
-                )}
-                <div className="border-l-4 border-pitch-700 pl-3">
-                  <p className="whitespace-pre-wrap text-base text-ink-900">{t.result.answer ?? '–'}</p>
-                </div>
-                {answerSources(t.result.tools).length > 0 && (
-                  <p className="text-xs text-ink-500">
-                    From:{' '}
-                    {answerSources(t.result.tools).map((s, j) => (
-                      <span key={s.label}>
-                        {j > 0 && ' · '}
-                        {s.to ? (
-                          <Link to={s.to} className="underline underline-offset-2 hover:text-ink-900">
-                            {s.label}
-                          </Link>
-                        ) : (
-                          s.label
-                        )}
-                        {s.kind === 'model' && ' (model estimate)'}
-                      </span>
-                    ))}
-                  </p>
-                )}
-                {t.result.follow_ups.length > 0 && i === 0 && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {t.result.follow_ups.map((f) => (
-                      <button
-                        key={f}
-                        type="button"
-                        disabled={busy || out}
-                        onClick={() => submit(f)}
-                        className="rounded-full border border-pitch-700 px-3 py-1 text-left text-sm text-pitch-800 hover:bg-chalk-200 disabled:opacity-50"
-                      >
-                        {f}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </>
-            )
+        <section key={`${turns.length - i}`} className="space-y-3" aria-label={`Answer to: ${t.question}`}>
+          <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-pitch-900 px-4 py-2.5 text-chalk-100">{t.question}</p>
+          <article className="space-y-4 rounded-2xl bg-white p-4 shadow-sm">
+            {t.error ? (
+              <p className={`m-0 text-sm ${t.limited ? 'text-ink-700' : 'text-red-800'}`}>{t.error}</p>
+            ) : t.result?.error ? (
+              <p className="m-0 text-sm text-red-800">{t.result.error}</p>
+            ) : (
+              t.result && (
+                <>
+                  {t.result.answer_type === 'partial' && (
+                    <p className="m-0 rounded-lg bg-chalk-200 px-2.5 py-1.5 text-sm text-ink-700">{TYPE_NOTE.partial}</p>
+                  )}
+                  {(t.result.cards ?? []).map((c, k) => (c.kind === 'captain' ? <CaptainCard key={k} card={c} /> : null))}
+                  <p className="m-0 whitespace-pre-wrap text-base leading-relaxed text-ink-900">{t.result.answer ?? '–'}</p>
+                  {(t.result.pages ?? []).length > 0 && (
+                    <nav aria-label="Go deeper" className="border-t border-chalk-200">
+                      {(t.result.pages ?? []).map((pg) => (
+                        <Link key={pg.path} to={pg.path} className="flex items-center justify-between border-b border-chalk-200 py-3 font-bold text-pitch-800 hover:text-ink-900">
+                          {pg.label}
+                          <span aria-hidden="true">→</span>
+                        </Link>
+                      ))}
+                    </nav>
+                  )}
+                  {answerSources(t.result.tools).length > 0 && (
+                    <p className="m-0 text-xs text-ink-500">
+                      From:{' '}
+                      {answerSources(t.result.tools).map((s, j) => (
+                        <span key={s.label}>
+                          {j > 0 && ' · '}
+                          {s.to ? (
+                            <Link to={s.to} className="underline underline-offset-2 hover:text-ink-900">
+                              {s.label}
+                            </Link>
+                          ) : (
+                            s.label
+                          )}
+                          {s.kind === 'model' && ' (model estimate)'}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </>
+              )
+            )}
+          </article>
+          {t.result && t.result.follow_ups.length > 0 && i === 0 && (
+            <div className="flex flex-wrap gap-2">
+              {t.result.follow_ups.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  disabled={busy || out}
+                  onClick={() => submit(f)}
+                  className="rounded-xl bg-amber-500/20 px-3 py-2 text-left text-sm font-semibold text-pitch-800 hover:bg-amber-500/35 disabled:opacity-50"
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
           )}
-        </article>
+        </section>
       ))}
 
       <p className="text-xs text-ink-500">
