@@ -58,7 +58,9 @@ returns jsonb language sql stable security definer set search_path = '' as $$
                 when strpos(' ' || h.n, ' ' || p.t) > 0 then 2
                 else 3 end as score
       from hits h, p
-     where length(p.t) >= 2 and strpos(h.n, p.t) > 0
+     where length(p.t) >= 2
+       -- inside a word only from 4 letters ("ars" shouldn't find the Bears)
+       and (strpos(' ' || h.n, ' ' || p.t) > 0 or (length(p.t) >= 4 and strpos(h.n, p.t) > 0))
   ),
   best as (select distinct on (path) * from scored order by path, score, boost),
   top as (select * from best order by score + boost, score, length(label), label limit (select lim from p))
