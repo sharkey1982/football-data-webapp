@@ -61,9 +61,9 @@ returns jsonb language sql stable security definer set search_path = '' as $$
      where length(p.t) >= 2 and strpos(h.n, p.t) > 0
   ),
   best as (select distinct on (path) * from scored order by path, score, boost),
-  top as (select * from best order by score, boost, length(label), label limit (select lim from p))
+  top as (select * from best order by score + boost, score, length(label), label limit (select lim from p))
   select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'label', label, 'sub', sub, 'path', path)
-                  order by score, boost, length(label), label), '[]'::jsonb)
+                  order by score + boost, score, length(label), label), '[]'::jsonb)
     from top;
 $$;
 revoke all on function public.site_search(text, int) from public;
