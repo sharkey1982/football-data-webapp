@@ -30,7 +30,7 @@ import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 // link_pages (the site pages that go deeper), shown to visitors as a card.
 // v5 (2 Dec 2026): best_fpl_xi (your 15, or everyone regardless of price) and
 // optimal_fpl_squad (the site's Optimiser within a budget), shown as a team card.
-const TOOLSET_VERSION = "ai_tools_v6";
+const TOOLSET_VERSION = "ai_tools_v7";
 
 /** Public Ask answer cache key: the question lower-cased with punctuation
  * dropped (as private.ask_question_key). An FPL team ID stays in it, so a
@@ -102,10 +102,11 @@ const TOOLS: ToolSpec[] = [
   { name: "optimal_fpl_squad", description: "The site's Optimiser: the best legal 15-man FPL squad within a budget (default 100.0, in £m) for the next gameweek or the next few, with the starting XI, formation, captain, bench order and the squad's cost. Use for 'best team', 'best XI' or 'best squad' questions without an FPL team ID, or with a budget.",
     parameters: { type: "object", properties: { budget: num("Budget in £m, default 100.0"), gameweeks: int("How many gameweeks ahead to plan for, 1-5, default 1") } } },
   { name: "find_site_pages", description: "Find the FixtureShark pages that answer a question, for anything the other tools don't cover: the NFL, tennis, international football and any other page. Returns up to 4 pages with what each answers, notes (codes, static facts such as TV rights and scoring rules) and its data sources with their columns. Then read a source with get_site_data.",
-    parameters: { type: "object", properties: { query: str("Keywords in English, e.g. 'NFL standings', 'Wimbledon champions', 'England head to head Brazil'"), section: { type: "string", enum: ["NFL", "Tennis", "International"] }, limit: int("Pages, default 3, max 4") }, required: ["query"] } },
-  { name: "get_site_data", description: "Read rows from one data source that find_site_pages listed, exactly as the site's pages read it (public data only). Choose the columns you need, filters and an order; at most the source's max_rows rows.",
+    parameters: { type: "object", properties: { query: str("Keywords in English, e.g. 'NFL standings', 'Wimbledon champions', 'England head to head Brazil'"), section: { type: "string", enum: ["FPL", "NFL", "Tennis", "International"] }, limit: int("Pages, default 3, max 4") }, required: ["query"] } },
+  { name: "get_site_data", description: "Read rows from one data source that find_site_pages listed, exactly as the site's pages read it (public data only). For a function source, pass args (its listed arguments; defaults are filled in). Choose the columns you need, filters and an order; at most the source's max_rows rows.",
     parameters: { type: "object", properties: {
       source: str("A source name from find_site_pages"),
+      args: { type: "object", description: "Arguments for a function source, by name, e.g. {\"p_team_id\": 12}" },
       columns: { type: "array", items: { type: "string" }, description: "Columns to return (fewer is better); default all" },
       filters: { type: "array", maxItems: 8, items: { type: "object", properties: {
         column: str("Column name"), op: { type: "string", enum: ["eq", "neq", "gt", "gte", "lt", "lte", "ilike", "in", "is_null", "not_null"] },
@@ -178,6 +179,7 @@ async function siteData(sb: any, input: any): Promise<any> {
   const unknown = asked.filter((c) => !cols.has(c));
   if (unknown.length) throw new Error(`No column ${unknown.join(", ")} in ${source}. Columns: ${[...cols.keys()].join(", ")}`);
   const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
+  if (spec.kind === "rpc") return siteRpc(anon, spec, input, cols, asked);
   let q: any = anon.from(source).select((asked.length ? asked : [...cols.keys()]).join(","));
   for (const f of (Array.isArray(input?.filters) ? input.filters : []).slice(0, 8)) {
     const c = String(f?.column ?? "");
@@ -213,6 +215,75 @@ async function siteData(sb: any, input: any): Promise<any> {
   while (rows.length > 1 && JSON.stringify(out).length > SITE_DATA_MAX_CHARS) {
     rows = rows.slice(0, Math.floor(rows.length * 0.7)); out.rows = rows;
     out.possibly_truncated = `Cut to ${rows.length} rows to fit; ask for fewer columns.`;
+  }
+  return out;
+}
+
+// A function source: call it with its declared arguments (given or default),
+// then apply the same columns, filters, order and row cap to what it returns.
+async function siteRpc(anon: any, spec: any, input: any, cols: Map<string, string>, asked: string[]): Promise<any> {
+  const declared: Record<string, any> = spec.args ?? {};
+  const given: Record<string, unknown> = input?.args && typeof input.args === "object" ? input.args : {};
+  const unknownArgs = Object.keys(given).filter((k) => !(k in declared));
+  if (unknownArgs.length) throw new Error(`${spec.source} has no argument ${unknownArgs.join(", ")}. Arguments: ${Object.keys(declared).join(", ") || "none"}`);
+  const params: Record<string, unknown> = {};
+  for (const [k, d] of Object.entries(declared)) {
+    const v = k in given ? given[k] : d.default;
+    if (v === undefined || v === null) {
+      if (d.required) throw new Error(`${spec.source} needs ${k}: ${d.describe ?? ""}`);
+      continue;
+    }
+    params[k] = /int|numeric/.test(String(d.type)) && typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v;
+  }
+  const { data, error } = await anon.rpc(spec.source, params);
+  if (error) throw new Error(error.message);
+  let rows: any[] = Array.isArray(data) ? data : data == null ? [] : [data];
+  const norm = (x: unknown) => (typeof x === "string" ? x.toLowerCase() : x);
+  for (const f of (Array.isArray(input?.filters) ? input.filters : []).slice(0, 8)) {
+    const c = String(f?.column ?? "");
+    if (!cols.has(c)) throw new Error(`No column ${c} in ${spec.source}. Columns: ${[...cols.keys()].join(", ")}`);
+    const v = f?.value;
+    const like = typeof v === "string" ? new RegExp("^" + v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".") + "$", "i") : null;
+    const ok = (r: any): boolean => {
+      const x = r[c];
+      switch (f?.op) {
+        case "eq": return norm(x) == norm(v);
+        case "neq": return norm(x) != norm(v);
+        case "gt": return x != null && x > (v as any);
+        case "gte": return x != null && x >= (v as any);
+        case "lt": return x != null && x < (v as any);
+        case "lte": return x != null && x <= (v as any);
+        case "ilike": return like ? like.test(String(x ?? "")) : false;
+        case "in": return (Array.isArray(v) ? v : [v]).map(norm).includes(norm(x));
+        case "is_null": return x == null;
+        case "not_null": return x != null;
+        default: throw new Error(`Unknown op ${f?.op}`);
+      }
+    };
+    rows = rows.filter(ok);
+  }
+  const [defCol, defDir] = String(spec.default_order ?? "").split(/\s+/);
+  const orderCol = input?.order_by ? String(input.order_by) : defCol;
+  if (orderCol) {
+    if (!cols.has(orderCol)) throw new Error(`Can't order by ${orderCol}: not a column of ${spec.source}.`);
+    const desc = input?.order_by ? !!input.descending : defDir === "desc";
+    rows = [...rows].sort((a, b) => {
+      const x = a[orderCol], y = b[orderCol];
+      if (x == null && y == null) return 0;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1);
+    });
+  }
+  const limit = Math.min(Math.max(Number(input?.limit ?? 20) || 20, 1), Number(spec.max_rows ?? 40));
+  const total = rows.length;
+  const keep = asked.length ? asked : [...cols.keys()];
+  rows = rows.slice(0, limit).map((r) => Object.fromEntries(keep.map((k) => [k, r[k]])));
+  const out: any = { tool: "get_site_data", kind: "data", source: spec.source, args_used: params, rows, pages: spec.pages };
+  if (total > rows.length) out.possibly_truncated = `Showing ${rows.length} of ${total} rows; narrow the filters or change the order for others.`;
+  while (rows.length > 1 && JSON.stringify(out).length > SITE_DATA_MAX_CHARS) {
+    rows = rows.slice(0, Math.floor(rows.length * 0.7)); out.rows = rows;
+    out.possibly_truncated = `Cut to ${rows.length} of ${total} rows to fit; ask for fewer columns or narrower filters.`;
   }
   return out;
 }
