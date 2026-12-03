@@ -133,3 +133,21 @@ describe('team card (2 Dec 2026)', () => {
     expect(fig).toHaveTextContent('Bench: Kinsky 0.1 · Rogers 3.2');
   });
 });
+
+describe('table card (3 Dec 2026)', () => {
+  it('draws a list answer as a table with a bar for the ranked figure', async () => {
+    askShark.mockResolvedValue({
+      ...ANSWER, tools: ['get_site_data'],
+      cards: [{ kind: 'table', title: 'FPL Value for Money', columns: ['web_name', 'team_name', 'price', 'points_per_million'], metric: 'points_per_million',
+        rows: [['Groß', 'Brighton', 6.4, 12.34], ['Rudoni', 'Coventry', 5, 12.2]], more: 18 }],
+      pages: [{ path: '/fpl/value', label: 'Value for Money' }],
+    });
+    renderAsk({ pathname: '/ask', search: '?q=best%20value', state: { ask: true } });
+    const fig = await screen.findByRole('figure', { name: 'FPL Value for Money' });
+    expect(fig).toHaveTextContent('Pts per £m');
+    expect(fig).toHaveTextContent('Groß');
+    expect(fig).toHaveTextContent('12.34');
+    expect(fig).toHaveTextContent('and 18 more');
+    expect(screen.getByRole('link', { name: /Value for Money/ })).toHaveAttribute('href', '/fpl/value');
+  });
+});

@@ -288,6 +288,76 @@ async function siteRpc(anon: any, spec: any, input: any, cols: Map<string, strin
   return out;
 }
 
+// ---------------------------------------------------------------- table card
+// A table only when no captain or team card was drawn.
+function withTable(steps: any[], cards: any[]): any[] {
+  if (cards.length) return cards;
+  const t = tableCard(steps);
+  return t ? [t] : [];
+}
+
+// Chris, 3 Dec 2026: "Is it providing any visuals as well as text?" Answers
+// built on a list (projections, tables, results, any page's data) show the
+// rows they used as a table, with a bar for the figure the list is ranked by.
+// Built from the tool result, never from the model's words.
+type TablePreset = { title: string; columns: string[]; metric?: string | null };
+const TABLE_PRESETS: Record<string, TablePreset> = {
+  get_fpl_projections: { title: "FixtureShark projected points", columns: ["player", "team", "position", "price", "expected_points"], metric: "expected_points" },
+  get_fpl_players: { title: "FPL data", columns: ["player", "team", "position", "price", "total_points"], metric: "total_points" },
+  get_league_table: { title: "League table", columns: ["position", "team", "played", "goal_difference", "points"] },
+  get_results: { title: "Results", columns: ["match_date", "home_team", "home_goals", "away_goals", "away_team"] },
+  get_fixtures: { title: "Fixtures", columns: ["kickoff_date", "kickoff_time_uk", "home_team", "away_team", "competition"] },
+  compare_fixture_runs: { title: "Fixture runs", columns: ["team", "avg_fdr", "avg_dc_goals_for", "avg_dc_goals_against"] },
+  best_fpl_combination: { title: "Best combinations", columns: ["rank", "players", "total_price", "total_expected_points"], metric: "total_expected_points" },
+  get_fpl_team: { title: "Your squad", columns: ["player", "position", "starting", "projected_next_gw"], metric: "projected_next_gw" },
+  get_tv_listings: { title: "On TV", columns: ["kickoff_date", "home_team", "away_team", "broadcaster"] },
+};
+const TABLE_SKIP = /(^|_)(id|slug|code|url|key)$|^source|payload|_at$/;
+function cellValue(v: unknown): string | number | boolean | null {
+  if (v == null) return null;
+  if (typeof v === "number") return Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 100) / 100;
+  if (typeof v === "boolean") return v;
+  if (Array.isArray(v)) return v.map((x) => (typeof x === "object" && x ? (x as any).player ?? (x as any).name ?? "" : String(x))).filter(Boolean).join(", ").slice(0, 80);
+  if (typeof v === "object") return null;
+  return String(v).slice(0, 60);
+}
+function tableCard(steps: any[]): any | null {
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const st = steps[i];
+    const rows = st?.result?.rows;
+    if (st.error || !Array.isArray(rows) || !rows.length || typeof rows[0] !== "object") continue;
+    if (st.tool_name === "find_entity" || st.tool_name === "get_club_accounts" || st.tool_name === "get_competition_summary") continue;
+    const preset = TABLE_PRESETS[st.tool_name];
+    const keys = Object.keys(rows[0]);
+    let columns: string[];
+    let metric: string | null = null;
+    if (preset) {
+      columns = preset.columns.filter((c) => keys.includes(c));
+      metric = preset.metric ?? null;
+      const sortBy = st.arguments?.sort_by;
+      if (typeof sortBy === "string" && keys.includes(sortBy)) {
+        if (!columns.includes(sortBy)) columns = [...columns.slice(0, 4), sortBy];
+        metric = sortBy;
+      }
+    } else if (st.tool_name === "get_site_data") {
+      const asked = Array.isArray(st.arguments?.columns) ? st.arguments.columns.filter((c: string) => keys.includes(c)) : [];
+      const scalar = keys.filter((k) => !TABLE_SKIP.test(k) && rows.some((r: any) => r[k] != null && typeof r[k] !== "object"));
+      columns = (asked.length ? asked : scalar).filter((k: string) => !TABLE_SKIP.test(k)).slice(0, 6);
+      const ob = st.arguments?.order_by;
+      if (typeof ob === "string" && columns.includes(ob) && rows.every((r: any) => r[ob] == null || typeof r[ob] === "number")) metric = ob;
+    } else continue;
+    if (columns.length < 2) continue;
+    if (metric && !columns.includes(metric)) metric = null;
+    const title = preset?.title ?? st.result?.pages?.[0]?.label ?? "FixtureShark data";
+    return {
+      kind: "table", title, columns, metric,
+      rows: rows.slice(0, 10).map((r: any) => columns.map((c) => cellValue(r[c]))),
+      more: Math.max(0, rows.length - 10),
+    };
+  }
+  return null;
+}
+
 async function optimalSquad(sb: any, input: any): Promise<any> {
   const budget = Math.min(110, Math.max(80, Number(input?.budget ?? 100) || 100));
   const weeks = Math.min(5, Math.max(1, Math.round(Number(input?.gameweeks ?? 1) || 1)));
@@ -654,14 +724,14 @@ Deno.serve(async (req) => {
       follow_ups: Array.isArray(submitted?.follow_ups) ? submitted.follow_ups.filter((x: unknown) => typeof x === "string").slice(0, 3) : [],
       tools: [...new Set(steps.filter((s) => !s.error && s.tool_name !== "submit_answer" && s.tool_name !== "find_entity" && s.tool_name !== "link_pages").map((s) => s.tool_name))],
       // Cards: tool results drawn as visuals (the figures come from the data, not the model's text).
-      cards: error ? [] : [
+      cards: error ? [] : withTable(steps, [
         ...steps.filter((s) => !s.error && s.tool_name === "captain_options" && s.result && !s.result.error)
           .slice(-1).map((s) => ({ kind: "captain", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, options: s.result.options, note: s.result.note })),
         ...steps.filter((s) => !s.error && (s.tool_name === "best_fpl_xi" || s.tool_name === "optimal_fpl_squad") && s.result && !s.result.error)
           .slice(-1).map((s) => ({ kind: "xi", gameweek: s.result.gameweek, chosen_from: s.result.chosen_from, formation: s.result.formation,
             xi: s.result.xi, bench: s.result.bench ?? null, captain: s.result.captain, total_points: s.result.total_points,
             cost: s.result.squad_cost ?? null, budget: s.result.budget ?? null, note: s.result.note })),
-      ],
+      ]),
       // Pages: the ones the model chose, else the captain tool's own.
       pages: (() => {
         const chosen = steps.filter((s) => s.tool_name === "link_pages" && s.result?.pages?.length).flatMap((s) => s.result.pages);
