@@ -69,8 +69,9 @@ describe('results v expectation', () => {
   const data: TeamPageData = {
     profile: { team_id: 70, slug: 'southend', display_name: 'Southend', league_name: 'National League', league_id: 5, goals_for_per_game: null, goals_against_per_game: null, is_estimated: false, fitted_at: null },
     matches: [
-      { slug: null, kickoff_date: '2026-08-08', opponent_name: 'York', is_home: true, status: 'played', goals_for: 2, goals_against: 0, predicted_goals_for: null, predicted_goals_against: null, win_chance: 0.28, draw_chance: 0.27 },
+      { slug: 'southend-v-york-2026-08-08', kickoff_date: '2026-08-08', opponent_name: 'York', is_home: true, status: 'played', goals_for: 2, goals_against: 0, predicted_goals_for: null, predicted_goals_against: null, win_chance: 0.28, draw_chance: 0.27 },
       { slug: null, kickoff_date: '2026-08-15', opponent_name: 'Tamworth', is_home: false, status: 'played', goals_for: 0, goals_against: 1, predicted_goals_for: null, predicted_goals_against: null, win_chance: 0.7, draw_chance: 0.2 },
+      { slug: 'southend-v-hull-2026-08-22', kickoff_date: '2026-08-22', opponent_name: 'Hull', is_home: true, status: 'scheduled', goals_for: null, goals_against: null, predicted_goals_for: 1.6, predicted_goals_against: 0.9, win_chance: null, draw_chance: null },
     ],
     hasFinance: false,
   } as TeamPageData;
@@ -85,6 +86,17 @@ describe('results v expectation', () => {
     expect(screen.getByTestId('result-flag-upset')).toBeInTheDocument();
     expect(screen.getByTestId('result-flag-shock')).toBeInTheDocument();
     expect(screen.getByText('28%')).toBeInTheDocument();
+    // Won or lost at a glance (Chris, 4 Dec 2026): a W/D/L badge by each score.
+    expect(screen.getByTitle('Win')).toHaveTextContent('W');
+    expect(screen.getByTitle('Loss')).toHaveTextContent('L');
+    // Newest first.
+    const opponents = screen.getAllByRole('row').map((r) => r.textContent ?? '').filter((t) => /York|Tamworth/.test(t));
+    expect(opponents[0]).toContain('Tamworth');
+    // The next match, one tap from its prediction.
+    expect(screen.getByTestId('team-next-match')).toHaveAttribute('href', '/football/matches/southend-v-hull-2026-08-22');
+    expect(screen.getByTestId('team-next-match')).toHaveTextContent('Southend v Hull');
+    // Each result links to its match page.
+    expect(screen.getByRole('link', { name: 'York' })).toHaveAttribute('href', '/football/matches/southend-v-york-2026-08-08');
     expect(renderTeamPage('southend', data).html).toContain('Upset');
   });
 });
