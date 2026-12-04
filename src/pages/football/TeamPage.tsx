@@ -33,6 +33,7 @@ import { teamHasFinance } from '../../lib/financeApi';
 import { getCurrentFplSeasonId } from '../../lib/currentSeason';
 import TeamHistoryPanel from '../../components/TeamHistoryPanel';
 import ResultFlag from '../../components/ResultFlag';
+import { FormBadge } from '../../components/ScoreChip';
 import { chanceText, pointsVsExpected, resultFlag, vsExpectedText, type Outcome } from '../../lib/expectation';
 import { hasKickedOff, isPostponed, POSTPONED_LABEL } from '../../lib/fixtureStatus';
 import { teamAnswer, todayUk } from '../../lib/answerFirst';
@@ -188,6 +189,30 @@ export default function TeamPage({ initialData }: { initialData?: TeamPageData }
         )}
       </header>
 
+      {/* The next game, one tap from its prediction (Chris, 4 Dec 2026: the
+          page didn't point to the Bournemouth v Hull prediction). */}
+      {upcoming[0]?.slug && !isPostponed(upcoming[0].status) && (
+        <Link
+          to={`/football/matches/${upcoming[0].slug}`}
+          data-testid="team-next-match"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-chalk-300/60 transition hover:ring-amber-500"
+        >
+          <span className="min-w-0">
+            <span className="block text-xs font-bold uppercase tracking-wider text-pitch-800">Next match</span>
+            <span className="block font-semibold text-ink-900">
+              {upcoming[0].is_home ? `${profile.display_name} v ${upcoming[0].opponent_name}` : `${upcoming[0].opponent_name} v ${profile.display_name}`}
+            </span>
+            <span className="block text-xs text-ink-500">
+              {formatMatchDateWithYear(upcoming[0].kickoff_date)}
+              {upcoming[0].predicted_goals_for != null && upcoming[0].predicted_goals_against != null && (
+                <> &middot; predicted {upcoming[0].predicted_goals_for.toFixed(1)}&ndash;{upcoming[0].predicted_goals_against.toFixed(1)} ({profile.display_name} first)</>
+              )}
+            </span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-pitch-800">Preview &rarr;</span>
+        </Link>
+      )}
+
       {profile.goals_for_per_game != null && profile.goals_against_per_game != null && (
         <section>
           <h2 className="font-display uppercase tracking-wide text-lg text-ink-900">Model rating</h2>
@@ -248,6 +273,7 @@ export default function TeamPage({ initialData }: { initialData?: TeamPageData }
       </section>
 
       <section>
+        {/* Newest first, each score with a W/D/L badge (Chris, 4 Dec 2026). */}
         <h2 className="font-display uppercase tracking-wide text-lg text-ink-900">Results this season</h2>
         {vsExpected.played > 0 && (
           <p className="text-sm text-ink-700 mt-1" data-testid="team-vs-expected">
@@ -268,18 +294,26 @@ export default function TeamPage({ initialData }: { initialData?: TeamPageData }
                 </tr>
               </thead>
               <tbody>
-                {played.map((m, i) => (
+                {[...played].reverse().map((m, i) => (
                   <tr key={`${m.kickoff_date}-${m.opponent_name}`} className={i % 2 === 1 ? 'bg-chalk-100/60' : undefined}>
                     <td className="px-3 py-1.5 text-xs whitespace-nowrap">
                       <time dateTime={m.kickoff_date}>{formatMatchDateWithYear(m.kickoff_date)}</time>
                     </td>
                     <td className="px-3 py-1.5 text-xs">
-                      {m.opponent_name} <span className="text-ink-500">({m.is_home ? 'H' : 'A'})</span>
+                      {m.slug ? (
+                        <Link to={`/football/matches/${m.slug}`} className="text-pitch-800 underline underline-offset-2">
+                          {m.opponent_name}
+                        </Link>
+                      ) : (
+                        m.opponent_name
+                      )}{' '}
+                      <span className="text-ink-500">({m.is_home ? 'H' : 'A'})</span>
                     </td>
                     {anyChance && <td className="px-3 py-1.5 text-right font-mono text-xs tabular-nums text-ink-500">{chanceText(m.win_chance)}</td>}
                     <td className="px-3 py-1.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
                       {m.goals_for != null ? (
                         <>
+                          {outcome(m) && <span className="mr-2 align-middle"><FormBadge result={outcome(m)!} /></span>}
                           {m.goals_for}&ndash;{m.goals_against}
                           <ResultFlag kind={resultFlag(m.win_chance, outcome(m))} chance={m.win_chance} />
                         </>
@@ -319,7 +353,7 @@ export default function TeamPage({ initialData }: { initialData?: TeamPageData }
                 </tr>
               </thead>
               <tbody>
-                {cupTies.map((m, i) => (
+                {[...cupTies].sort((a, b) => b.match_date.localeCompare(a.match_date)).map((m, i) => (
                   <tr key={`${m.match_date}-${m.competition}-${m.opponent_name}`} className={i % 2 === 1 ? 'bg-chalk-100/60' : undefined}>
                     <td className="px-3 py-1.5 text-xs whitespace-nowrap">
                       <time dateTime={m.match_date}>{formatMatchDateWithYear(m.match_date)}</time>
@@ -337,6 +371,11 @@ export default function TeamPage({ initialData }: { initialData?: TeamPageData }
                     </td>
                     <td className="px-3 py-1.5 text-right text-xs">
                       <span className="font-mono tabular-nums whitespace-nowrap">
+                        {m.goals_for != null && m.goals_against != null && (
+                          <span className="mr-2 align-middle">
+                            <FormBadge result={m.goals_for > m.goals_against ? 'W' : m.goals_for < m.goals_against ? 'L' : 'D'} />
+                          </span>
+                        )}
                         {m.goals_for}&ndash;{m.goals_against}
                         {m.went_through != null && <span className="font-sans text-ink-500"> {m.went_through ? 'through' : 'out'}</span>}
                       </span>
