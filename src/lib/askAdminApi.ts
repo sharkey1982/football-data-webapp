@@ -50,3 +50,17 @@ export async function getAdminHome(): Promise<AdminHome> {
   if (error) throw error;
   return data as AdminHome;
 }
+
+/** FPL team lookups per day and tool (team = FPL home / Rate My Team / Squad
+ * Check, live = FPL Live, ask = Ask the Shark). Counts only: the IDs are never
+ * kept. public.admin_fpl_lookups, is_admin() only. */
+export type FplLookups = {
+  days: { day: string; tool: string; lookups: number; teams: number }[];
+  totals: Record<string, { lookups: number; team_days: number }>;
+};
+
+export async function getFplLookups(days = 30): Promise<FplLookups> {
+  const { data, error } = await rpc('admin_fpl_lookups', { p_days: days });
+  if (error) throw error;
+  return data as FplLookups;
+}
