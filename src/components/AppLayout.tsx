@@ -399,7 +399,7 @@ export default function AppLayout() {
         // Optimiser removed from Admin: it's a Fantasy feature, not an
         // operational one, and listing it twice implied two pages.
         // Editing tools first (Chris), then the operational views.
-        { to: '/admin', label: 'Admin home: Ask and sign-ups', matchPrefix: '/admin', exact: true },
+        { to: '/admin', label: 'Admin home: questions, sign-ups, FPL IDs', matchPrefix: '/admin', exact: true },
         { to: '/admin/team-ratings', label: 'Team Strength Admin', matchPrefix: '/admin/team-ratings' },
         { to: '/fpl/tactical-roles', label: 'Tactical Roles', matchPrefix: '/fpl/tactical-roles' },
         { to: '/admin/lineup-compare', label: 'Line-ups v FFS', matchPrefix: '/admin/lineup-compare' },
@@ -607,7 +607,7 @@ export default function AppLayout() {
               </ul>
               <ul className="flex flex-wrap gap-x-5 gap-y-1 pt-3 text-sm">
                 {isAdmin ? (
-                  <li><Link to="/admin/traffic" className="underline underline-offset-2 text-ink-700">Admin</Link></li>
+                  <li><Link to="/admin" className="underline underline-offset-2 text-ink-700">Admin</Link></li>
                 ) : (
                   <li><Link to="/login" className="underline underline-offset-2 text-ink-700">Sign in</Link></li>
                 )}
