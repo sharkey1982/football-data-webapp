@@ -3,7 +3,7 @@
 // renderer gets small fixture rows shaped like the static build's REST reads
 // and must put a dated opening sentence, the numbers and the links into the
 // HTML, with the right head.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildDocument,
   fplLiveSheet,
@@ -252,7 +252,10 @@ const edition = (competition: string, slug: string, label: string, winner: strin
 });
 
 describe('international list pages', () => {
-  afterEach(() => setIntlGender('men'));
+  afterEach(() => {
+    setIntlGender('men');
+    vi.useRealTimers();
+  });
   const men = [nation('Spain', 'spain', 2150.4, 1), nation('Argentina', 'argentina', 2140, 2), nation('France', 'france', 2090, 3), nation('Yugoslavia', 'yugoslavia', 1700, null)];
   const editions = [
     edition('FIFA World Cup', 'fifa-world-cup', '2018', 'France'),
@@ -297,6 +300,8 @@ describe('international list pages', () => {
   });
 
   it('Fixtures & Results opens on the window the browser opens on', () => {
+    // The page picks its window from the clock, as in the browser: pin it to TODAY.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${TODAY}T12:00:00Z`) });
     const win = intlFixturesWindow(TODAY);
     expect(win).toEqual({ key: '2026-9', from: '2026-10-01', to: '2026-11-30' });
     setIntlGender('women');
