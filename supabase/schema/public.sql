@@ -252,6 +252,57 @@ $$;
 ALTER FUNCTION public._require_admin() OWNER TO postgres;
 
 --
+-- Name: admin_ask_questions(integer); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.admin_ask_questions(p_days integer DEFAULT 30) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare
+  d date := (now() at time zone 'Europe/London')::date;
+  day_start timestamptz := (d::timestamp at time zone 'Europe/London');
+  month_start timestamptz := (date_trunc('month', d)::timestamp at time zone 'Europe/London');
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  return jsonb_build_object(
+    'summary', (select jsonb_build_object(
+        'today', count(*) filter (where created_at >= day_start),
+        'visitors_today', count(distinct client_hash) filter (where created_at >= day_start),
+        'week', count(*) filter (where created_at >= now() - interval '7 days'),
+        'month_to_date', count(*) filter (where created_at >= month_start),
+        'total', count(*),
+        'refused', count(*) filter (where answer_type = 'refused'),
+        'errors', count(*) filter (where error is not null),
+        'from_cache', count(*) filter (where cached_from is not null),
+        'spend_today', round(coalesce(sum(cost_usd) filter (where created_at >= day_start), 0), 2),
+        'spend_month', round(coalesce(sum(cost_usd) filter (where created_at >= month_start), 0), 2),
+        'cap_day', (select value from ai_lab_settings where key = 'ask_daily_usd'),
+        'cap_month', (select value from ai_lab_settings where key = 'ask_monthly_usd'),
+        'per_visitor', (select value from ai_lab_settings where key = 'ask_per_visitor_day'),
+        'enabled', (select value from ai_lab_settings where key = 'ask_public_enabled'))
+      from ai_runs where channel = 'public'),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object(
+        'run_id', r.run_id, 'at', r.created_at,
+        'question', regexp_replace(r.question, '^My FPL team ID is \d+\.\s*', ''),
+        'fpl_id', (regexp_match(r.question, '^My FPL team ID is (\d+)\.'))[1],
+        'answer', r.answer, 'answer_type', r.answer_type, 'error', r.error,
+        'cost_usd', r.cost_usd, 'seconds', round(r.latency_ms / 1000.0, 1), 'rounds', r.rounds,
+        'prompt', r.prompt_id,
+        'visitor', left(r.client_hash, 6),
+        'cached', r.cached_from is not null,
+        'tools', (select jsonb_agg(distinct s.tool_name) from ai_run_steps s
+                   where s.run_id = r.run_id and s.tool_name not in ('submit_answer', 'find_entity', 'link_pages')))
+        order by r.created_at desc)
+      from ai_runs r
+     where r.channel = 'public' and r.created_at >= now() - make_interval(days => least(greatest(coalesce(p_days, 30), 1), 365))), '[]'::jsonb));
+end;
+$$;
+
+
+ALTER FUNCTION public.admin_ask_questions(p_days integer) OWNER TO postgres;
+
+--
 -- Name: admin_digest_finish(bigint, boolean, text); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -314,6 +365,152 @@ $$;
 
 
 ALTER FUNCTION public.admin_digest_send_now(p_edition text) OWNER TO postgres;
+
+--
+-- Name: admin_fpl_lookups(integer); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.admin_fpl_lookups(p_days integer DEFAULT 30) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  return jsonb_build_object(
+    'days', coalesce((select jsonb_agg(jsonb_build_object('day', day, 'tool', tool, 'lookups', lookups, 'teams', teams) order by day desc, tool)
+                        from private.fpl_lookup_counts
+                       where day > (now() at time zone 'Europe/London')::date - greatest(1, least(p_days, 365))), '[]'::jsonb),
+    'totals', coalesce((select jsonb_object_agg(tool, jsonb_build_object('lookups', l, 'team_days', t))
+                          from (select tool, sum(lookups) l, sum(teams) t from private.fpl_lookup_counts group by tool) s), '{}'::jsonb));
+end;
+$$;
+
+
+ALTER FUNCTION public.admin_fpl_lookups(p_days integer) OWNER TO postgres;
+
+--
+-- Name: admin_get_notify_email(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.admin_get_notify_email() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  return jsonb_build_object(
+    'notify_email', (select notify_email from public.social_settings limit 1),
+    'login_email', (select email from public.app_users where is_admin and email is not null order by created_at limit 1));
+end;
+$$;
+
+
+ALTER FUNCTION public.admin_get_notify_email() OWNER TO postgres;
+
+--
+-- Name: admin_home(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.admin_home() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare
+  d date := (now() at time zone 'Europe/London')::date;
+  day_start timestamptz := (d::timestamp at time zone 'Europe/London');
+  month_start timestamptz := (date_trunc('month', d)::timestamp at time zone 'Europe/London');
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  return jsonb_build_object(
+    'ask', (select jsonb_build_object(
+        'today', count(*) filter (where created_at >= day_start),
+        'visitors_today', count(distinct client_hash) filter (where created_at >= day_start),
+        'week', count(*) filter (where created_at >= now() - interval '7 days'),
+        'total', count(*),
+        'from_cache', count(*) filter (where cached_from is not null),
+        'spend_today', round(coalesce(sum(cost_usd) filter (where created_at >= day_start), 0), 2),
+        'spend_month', round(coalesce(sum(cost_usd) filter (where created_at >= month_start), 0), 2),
+        'saved_by_cache', round(coalesce((select sum(o.cost_usd) from ai_runs c join ai_runs o on o.run_id = c.cached_from
+                                           where c.channel = 'public' and c.created_at >= month_start), 0), 2),
+        'cap_day', (select value from ai_lab_settings where key = 'ask_daily_usd'),
+        'cap_month', (select value from ai_lab_settings where key = 'ask_monthly_usd'),
+        'cache_hours', (select value from ai_lab_settings where key = 'ask_cache_hours'))
+      from ai_runs where channel = 'public'),
+    -- Not fully answered in the last 30 days: refused, partial, failed, or
+    -- answered without any data tool. One line per distinct question.
+    'needs_work', coalesce((select jsonb_agg(x order by x->>'last_at' desc) from (
+        select jsonb_build_object(
+          'question', (array_agg(regexp_replace(r.question, '^My FPL team ID is \d+\.\s*', '') order by r.created_at desc))[1],
+          'times', count(*),
+          'last_at', max(r.created_at),
+          'how', (array_agg(case when r.error is not null then 'error'
+                                  when r.answer_type in ('refused', 'partial') then r.answer_type
+                                  else 'no data' end order by r.created_at desc))[1],
+          'run_id', max(r.run_id)) x
+          from ai_runs r
+         where r.channel = 'public' and r.cached_from is null and r.created_at >= now() - interval '30 days'
+           and (r.error is not null or r.answer_type in ('refused', 'partial')
+                or not exists (select 1 from ai_run_steps s where s.run_id = r.run_id
+                                and s.error is null and s.tool_name not in ('submit_answer', 'find_entity', 'link_pages')))
+         group by coalesce(r.question_key, r.question)
+         limit 50) q), '[]'::jsonb),
+    'repeated', coalesce((select jsonb_agg(x order by (x->>'times')::int desc) from (
+        select jsonb_build_object(
+          'question', (array_agg(regexp_replace(r.question, '^My FPL team ID is \d+\.\s*', '') order by r.created_at desc))[1],
+          'times', count(*),
+          'from_cache', count(*) filter (where r.cached_from is not null)) x
+          from ai_runs r
+         where r.channel = 'public' and r.created_at >= now() - interval '30 days' and r.question_key is not null
+         group by r.question_key
+        having count(*) > 1
+         order by count(*) desc
+         limit 10) q), '[]'::jsonb),
+    'recent', coalesce((select jsonb_agg(x order by (x->>'at') desc) from (
+        select jsonb_build_object(
+          'run_id', r.run_id, 'at', r.created_at,
+          'question', regexp_replace(r.question, '^My FPL team ID is \d+\.\s*', ''),
+          'how', case when r.error is not null then 'error' when r.cached_from is not null then 'from cache'
+                      else coalesce(r.answer_type, 'answered') end,
+          'cost_usd', r.cost_usd) x
+          from ai_runs r where r.channel = 'public'
+         order by r.created_at desc limit 10) q), '[]'::jsonb),
+    'signups', (select jsonb_build_object(
+        'confirmed', count(*) filter (where status = 'confirmed'),
+        'pending', count(*) filter (where status = 'pending'),
+        'rows', coalesce(jsonb_agg(jsonb_build_object(
+                  'email', private.mask_email(email), 'status', status, 'at', created_at,
+                  'fpl', fpl_entry_id is not null) order by created_at desc), '[]'::jsonb))
+      from private.email_subscribers),
+    'accounts', (select jsonb_build_object(
+        'count', count(*),
+        'rows', coalesce(jsonb_agg(jsonb_build_object(
+                  'email', private.mask_email(email), 'admin', is_admin, 'at', created_at) order by created_at desc), '[]'::jsonb))
+      from app_users));
+end;
+$$;
+
+
+ALTER FUNCTION public.admin_home() OWNER TO postgres;
+
+--
+-- Name: admin_set_notify_email(text); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.admin_set_notify_email(p_email text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $_$
+declare e text := nullif(lower(trim(coalesce(p_email, ''))), '');
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  if e is not null and e !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'not an email address'; end if;
+  update public.social_settings set notify_email = e where id;
+  return public.admin_get_notify_email();
+end;
+$_$;
+
+
+ALTER FUNCTION public.admin_set_notify_email(p_email text) OWNER TO postgres;
 
 --
 -- Name: ai_benchmark_touch(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -422,6 +619,24 @@ $$;
 ALTER FUNCTION public.ai_current_season(p_league_id bigint) OWNER TO postgres;
 
 --
+-- Name: ai_data_source_spec(text); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.ai_data_source_spec(p_source text) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  select jsonb_build_object('source', s.source, 'kind', s.kind, 'max_rows', s.max_rows, 'default_order', s.default_order,
+           'columns', private.ai_source_columns(s.source), 'args', private.ai_source_args(s.source),
+           'pages', (select coalesce(jsonb_agg(jsonb_build_object('path', p.path, 'label', p.title)), '[]'::jsonb)
+                       from public.ai_site_pages p where s.source = any (p.sources)))
+    from public.ai_data_sources s where s.source = p_source;
+$$;
+
+
+ALTER FUNCTION public.ai_data_source_spec(p_source text) OWNER TO postgres;
+
+--
 -- Name: ai_fpl_position(integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -504,6 +719,42 @@ end $$;
 
 
 ALTER FUNCTION public.ai_lab_process_queue() OWNER TO postgres;
+
+--
+-- Name: ai_lab_weekly_check(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.ai_lab_weekly_check() RETURNS bigint
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare
+  gw integer;
+  nm text;
+  prompt text := coalesce((select value #>> '{}' from public.ai_lab_settings where key = 'ask_public_prompt'), 'ask_public_v6');
+  qs text[];
+begin
+  if coalesce((select (value #>> '{}')::boolean from public.ai_lab_settings where key = 'weekly_check_enabled'), false) is not true then
+    return null;
+  end if;
+  -- the latest gameweek with its final reflection published in the last 4 days
+  select r.fpl_event_id into gw
+    from public.fpl_gameweek_reports r
+   where r.kind = 'reflection' and r.status = 'published' and r.version >= 2
+     and r.published_at >= now() - interval '4 days'
+   order by r.published_at desc limit 1;
+  if gw is null then return null; end if;
+  nm := 'Weekly check GW' || gw || ' (' || prompt || ')';
+  if exists (select 1 from public.ai_batches where name = nm) then return null; end if;
+  select array_agg(question_id order by question_id) into qs
+    from public.ai_benchmark_questions
+   where is_active and answerable_now and volatility = 'live' and question_id like 'P%';
+  if coalesce(array_length(qs, 1), 0) = 0 then return null; end if;
+  return public.ai_lab_enqueue_batch(nm, 'claude-sonnet-5', prompt, qs);
+end $$;
+
+
+ALTER FUNCTION public.ai_lab_weekly_check() OWNER TO postgres;
 
 --
 -- Name: ai_next_fpl_gameweek(bigint); Type: FUNCTION; Schema: public; Owner: postgres
@@ -753,6 +1004,198 @@ $$;
 ALTER FUNCTION public.ai_tool_best_fpl_combination(args jsonb) OWNER TO postgres;
 
 --
+-- Name: ai_tool_best_fpl_xi(jsonb); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.ai_tool_best_fpl_xi(args jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare
+  v_season bigint := public.fpl_current_season_id();
+  v_gw int; v_id bigint; s jsonb := null; v_mode text;
+  pool jsonb; best jsonb := null; best_total numeric := -1;
+  d int; m int; f int; quota jsonb; picked jsonb; clubs jsonb; tot numeric; c jsonb; pos text; club text;
+  pages jsonb; bench jsonb; v_label text;
+begin
+  select min(fpl_event_id) into v_gw from fpl_gameweeks where season_id = v_season and deadline_time > now();
+  begin v_gw := coalesce((args->>'gameweek')::int, v_gw); exception when others then null; end;
+  begin v_id := (args->>'entry_id')::bigint; exception when others then v_id := null; end;
+  if not exists (select 1 from fpl_points_distribution where season_id = v_season and fpl_event_id = v_gw) then
+    return jsonb_build_object('error', 'No simulated points for GW' || v_gw || ' yet.');
+  end if;
+
+  if v_id is not null then
+    s := private.ai_fpl_squad(v_id, 1);
+    if s ? 'error' then return s; end if;
+    v_mode := 'your squad';
+  else
+    v_mode := 'every player, regardless of price (at most 3 per club)';
+  end if;
+
+  -- Candidates, best first: the squad's 15, or the top 120 by simulated average.
+  select jsonb_agg(x order by (x->>'points')::numeric desc) into pool from (
+    select jsonb_build_object(
+      'id', pl.fpl_player_id, 'player', pl.web_name, 'team', t.name, 'club', pl.fpl_team_id::text,
+      'pos', (array['GK','DEF','MID','FWD'])[pl.element_type], 'price', round(pl.now_cost / 10.0, 1),
+      'points', round(pd.mean, 2), 'range_10_to_90', jsonb_build_array(round(pd.p10), round(pd.p90)),
+      'chance_2_or_fewer', round(pd.p_blank, 2), 'fixture', private.ai_fixture_label(v_season, pl.fpl_team_id, v_gw),
+      'fpl_status', pl.status, 'news', nullif(pl.news, '')) x
+      from fpl_points_distribution pd
+      join fpl_players pl on pl.season_id = pd.season_id and pl.fpl_player_id = pd.fpl_player_id
+      join fpl_teams t on t.season_id = pl.season_id and t.fpl_team_id = pl.fpl_team_id
+     where pd.season_id = v_season and pd.fpl_event_id = v_gw
+       and (v_id is null or pd.fpl_player_id in (select (r->>'fpl_player_id')::int from jsonb_array_elements(s->'rows') r))
+     order by pd.mean desc
+     limit case when v_id is null then 120 else 15 end) q;
+  if pool is null then return jsonb_build_object('error', 'No projections for these players in GW' || v_gw || '.'); end if;
+
+  -- Every legal formation; within each, best first with the quota and club cap.
+  for d in 3..5 loop for m in 2..5 loop
+    f := 10 - d - m;
+    continue when f < 1 or f > 3;
+    quota := jsonb_build_object('GK', 1, 'DEF', d, 'MID', m, 'FWD', f);
+    picked := '[]'::jsonb; clubs := '{}'::jsonb; tot := 0;
+    for c in select value from jsonb_array_elements(pool) loop
+      pos := c->>'pos'; club := c->>'club';
+      continue when (quota->>pos)::int <= 0;
+      continue when v_id is null and coalesce((clubs->>club)::int, 0) >= 3;
+      picked := picked || jsonb_build_array(c);
+      quota := jsonb_set(quota, array[pos], to_jsonb((quota->>pos)::int - 1));
+      clubs := jsonb_set(clubs, array[club], to_jsonb(coalesce((clubs->>club)::int, 0) + 1));
+      tot := tot + (c->>'points')::numeric;
+      exit when jsonb_array_length(picked) = 11;
+    end loop;
+    if jsonb_array_length(picked) = 11 and tot > best_total then
+      best_total := tot;
+      best := jsonb_build_object('formation', d || '-' || m || '-' || f, 'xi', picked);
+    end if;
+  end loop; end loop;
+  if best is null then return jsonb_build_object('error', 'No legal XI from these players.'); end if;
+
+  -- The squad's bench: the four left out, keeper first, then by points.
+  if v_id is not null then
+    select jsonb_agg(b.value order by (b.value->>'pos' = 'GK') desc, (b.value->>'points')::numeric desc) into bench
+      from jsonb_array_elements(pool) b
+     where (b.value->>'id')::int not in (select (x->>'id')::int from jsonb_array_elements(best->'xi') x);
+  end if;
+
+  select season_label into v_label from fpl_gameweek_reports_latest
+   where season_id = v_season and fpl_event_id = v_gw and kind = 'preview' and published_at is not null limit 1;
+  pages := case when v_id is not null then jsonb_build_array(jsonb_build_object('path', '/fpl/rate-my-team?id=' || v_id, 'label', 'Rate My Team: your whole squad'))
+                else jsonb_build_array(jsonb_build_object('path', '/fpl/optimal-squad', 'label', 'Optimiser: the best squad for your budget')) end
+        || jsonb_build_array(jsonb_build_object('path', '/fpl/player-points', 'label', 'Every player''s projections'));
+
+  return jsonb_build_object('tool', 'best_fpl_xi', 'kind', 'model', 'as_of', now(),
+    'source', jsonb_build_array('fpl_points_distribution (20,000 simulated gameweeks per player)'),
+    'gameweek', v_gw, 'chosen_from', v_mode, 'squad_gameweek', s->'squad_gameweek',
+    'formation', best->'formation', 'xi', best->'xi', 'bench', bench,
+    'total_points', round(best_total, 1),
+    'captain', (select x->>'player' from jsonb_array_elements(best->'xi') x order by (x->>'points')::numeric desc limit 1),
+    'xi_cost', (select round(sum((x->>'price')::numeric), 1) from jsonb_array_elements(best->'xi') x),
+    'note', 'Model estimates for GW' || v_gw || ', before the captain''s doubling. The best formation is chosen from every legal one. '
+         || case when v_id is not null then 'From the squad as it stood at the GW' || (s->>'squad_gameweek') || ' deadline; transfers made since are not included.'
+                 else 'Ignores price: for a team within a budget use optimal_fpl_squad.' end,
+    'pages', pages);
+end;
+$$;
+
+
+ALTER FUNCTION public.ai_tool_best_fpl_xi(args jsonb) OWNER TO postgres;
+
+--
+-- Name: ai_tool_captain_options(jsonb); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.ai_tool_captain_options(args jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare
+  v_season bigint := public.fpl_current_season_id();
+  v_gw int; v_id bigint; v_n int := least(greatest(coalesce((args->>'limit')::int, 4), 2), 5);
+  s jsonb := null; cands jsonb; rows jsonb; v_label text; pages jsonb; v_from text;
+begin
+  select min(fpl_event_id) into v_gw from fpl_gameweeks where season_id = v_season and deadline_time > now();
+  begin v_gw := coalesce((args->>'gameweek')::int, v_gw); exception when others then null; end;
+  begin v_id := (args->>'entry_id')::bigint; exception when others then v_id := null; end;
+  if not exists (select 1 from fpl_points_distribution where season_id = v_season and fpl_event_id = v_gw) then
+    return jsonb_build_object('error', 'No simulated points for GW' || v_gw || ' yet (they are made after each projections run).');
+  end if;
+
+  -- Candidates: the squad's starting XI (FPL ID given), else everyone.
+  if v_id is not null then
+    s := private.ai_fpl_squad(v_id, 1);
+    if s ? 'error' then return s; end if;
+    select jsonb_agg(jsonb_build_object('id', (x->>'fpl_player_id')::int, 'captain', (x->>'captain')::boolean,
+                                        'vice', (x->>'vice_captain')::boolean))
+      into cands from jsonb_array_elements(s->'rows') x where (x->>'starting')::boolean;
+    v_from := 'your starting XI';
+  else
+    select jsonb_agg(jsonb_build_object('id', fpl_player_id, 'captain', false, 'vice', false))
+      into cands from fpl_points_distribution where season_id = v_season and fpl_event_id = v_gw;
+    v_from := 'every player';
+  end if;
+
+  perform setseed(0.4242);
+  with c as (
+    select (x->>'id')::int id, (x->>'captain')::boolean cap, (x->>'vice')::boolean vice from jsonb_array_elements(cands) x
+  ),
+  d as (
+    select c.id, c.cap, c.vice, pd.*, pl.web_name, pl.fpl_team_id, pl.status, nullif(pl.news, '') news,
+           row_number() over (order by pd.mean desc) rk
+      from c join fpl_points_distribution pd on pd.season_id = v_season and pd.fpl_event_id = v_gw and pd.fpl_player_id = c.id
+      join fpl_players pl on pl.season_id = v_season and pl.fpl_player_id = c.id
+  ),
+  -- The options: the best few, plus the current captain if he isn't among them.
+  opts as (select * from d where rk <= v_n or cap),
+  w as (select generate_series(1, 4000) w),
+  draws as (select w.w, o.id, o.q[1 + floor(random() * 101)::int] v from w cross join opts o),
+  best as (select distinct on (w) w, id from draws order by w, v desc, random()),
+  top as (select id, count(*) / 4000.0 share from best group by id),
+  st as (
+    select v.fpl_player_id id, avg(v.start_probability) sp
+      from fpl_projection_frontend_feed_v6 v join fixtures f on f.fixture_id = v.fixture_id
+     where f.league_id = 1 and f.season_id = v_season and f.matchweek = v_gw and v.fpl_player_id in (select id from opts)
+     group by 1
+  )
+  select jsonb_agg(jsonb_build_object(
+           'player', o.web_name, 'fpl_player_id', o.id, 'fixture', private.ai_fixture_label(v_season, o.fpl_team_id, v_gw),
+           'projected_points', round(o.mean, 2), 'start_chance', round(st.sp, 2),
+           'chance_goal_or_assist', round(o.p_return, 2), 'median', round(o.p50), 'range_10_to_90', jsonb_build_array(round(o.p10), round(o.p90)),
+           'quartiles', jsonb_build_array(round(o.p25), round(o.p75)),
+           'chance_2_or_fewer', round(o.p_blank, 2), 'chance_10_plus', round(o.p_haul, 2),
+           'chance_most_points_of_these', round(coalesce(t.share, 0), 2),
+           'is_current_captain', o.cap, 'is_vice_captain', o.vice, 'fpl_status', o.status, 'news', o.news) order by o.mean desc)
+    into rows
+    from opts o left join top t on t.id = o.id left join st on st.id = o.id;
+
+  select season_label into v_label from fpl_gameweek_reports_latest
+   where season_id = v_season and fpl_event_id = v_gw and kind = 'preview' and published_at is not null limit 1;
+  pages := jsonb_build_array(jsonb_build_object('path', '/fpl/player-points', 'label', 'Every player''s projections, with the captain planner'))
+        || case when v_label is not null then jsonb_build_array(jsonb_build_object('path', '/fpl/gameweek/' || v_label || '/' || v_gw || '/preview',
+                                                                                  'label', 'GW' || v_gw || ' preview: captaincy and the ranges'))
+                else '[]'::jsonb end
+        || case when v_id is not null then jsonb_build_array(jsonb_build_object('path', '/fpl/rate-my-team?id=' || v_id, 'label', 'Rate My Team: your whole squad'))
+                else '[]'::jsonb end
+        || jsonb_build_array(jsonb_build_object('path', '/fpl/articles/always-captain-the-top-pick', 'label', 'Should you always captain the top pick?'));
+
+  return jsonb_build_object('tool', 'captain_options', 'kind', 'model', 'as_of', now(),
+    'source', jsonb_build_array('fpl_points_distribution (20,000 simulated gameweeks per player)', 'fpl_projection_frontend_feed_v6'),
+    'gameweek', v_gw, 'chosen_from', v_from,
+    'squad_gameweek', s->'squad_gameweek',
+    'note', 'Model estimates. projected_points is the average of 20,000 simulated gameweeks; range_10_to_90 is the middle 80% of outcomes; '
+         || 'chance_most_points_of_these compares only the options listed (draws treat players as independent). Rows are best first. '
+         || case when v_id is not null then 'The squad is as it stood at the GW' || (s->>'squad_gameweek') || ' deadline. ' else '' end
+         || 'Points before the captain''s doubling.',
+    'options', coalesce(rows, '[]'::jsonb), 'pages', pages);
+end;
+$$;
+
+
+ALTER FUNCTION public.ai_tool_captain_options(args jsonb) OWNER TO postgres;
+
+--
 -- Name: ai_tool_compare_fixture_runs(jsonb); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -926,6 +1369,126 @@ end $$;
 
 
 ALTER FUNCTION public.ai_tool_find_entity(args jsonb) OWNER TO postgres;
+
+--
+-- Name: ai_tool_find_site_pages(jsonb); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.ai_tool_find_site_pages(args jsonb) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  q text := lower(coalesce(args->>'query', ''));
+  sec text := nullif(args->>'section', '');
+  words text[];
+begin
+  words := array(select w from unnest(regexp_split_to_array(regexp_replace(q, '[^a-z0-9 ]+', ' ', 'g'), '\s+')) w
+                  where length(w) >= 3 and w not in ('the','and','for','who','what','which','how','are','was','did','does','with','this','that','from','best','most','fpl'));
+  return jsonb_build_object('pages', coalesce((
+    select jsonb_agg(x.page order by x.score desc) from (
+      select jsonb_build_object('path', p.path, 'title', p.title, 'section', p.section, 'answers', p.answers, 'notes', p.notes,
+               'sources', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('source', s.source, 'kind', s.kind,
+                                  'describe', s.describe, 'notes', s.notes, 'default_order', s.default_order, 'max_rows', s.max_rows,
+                                  'args', case when s.kind = 'rpc' then private.ai_source_args(s.source) end,
+                                  'columns', private.ai_source_columns(s.source)))), '[]'::jsonb)
+                             from public.ai_data_sources s where s.source = any (p.sources))) page,
+             (select coalesce(sum(case when lower(p.title) like '%' || w || '%' then 3 else 0 end
+                                + case when lower(coalesce(p.keywords, '')) like '%' || w || '%' then 2 else 0 end
+                                + case when lower(p.answers) like '%' || w || '%' then 1 else 0 end), 0)
+                from unnest(words) w)
+             + case when sec is not null and p.section ilike sec then 3 else 0 end as score
+        from public.ai_site_pages p
+       where sec is null or p.section ilike sec
+       order by 2 desc
+       limit least(greatest(coalesce((args->>'limit')::int, 3), 1), 4)) x
+     where x.score > 0), '[]'::jsonb),
+   'sections', (select jsonb_agg(distinct section) from public.ai_site_pages),
+   'note', 'Read a source with get_site_data (for a function source, pass args; defaults are filled in). Use the notes for codes and units; answer only from what it returns.');
+end;
+$$;
+
+
+ALTER FUNCTION public.ai_tool_find_site_pages(args jsonb) OWNER TO postgres;
+
+--
+-- Name: ai_tool_fpl_transfer_options(jsonb); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.ai_tool_fpl_transfer_options(args jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare
+  s jsonb; v_id bigint; v_season bigint := public.fpl_current_season_id(); outp jsonb; budget numeric; lim int; n int; v_gw int; res jsonb;
+  want text := lower(trim(coalesce(args->>'player_out', '')));
+begin
+  begin v_id := (args->>'entry_id')::bigint; exception when others then v_id := null; end;
+  if v_id is null then return jsonb_build_object('error', 'Pass entry_id: the FPL team ID.'); end if;
+  if want = '' then return jsonb_build_object('error', 'Pass player_out: the player in the squad to sell.'); end if;
+  n := least(greatest(coalesce((args->>'gameweeks')::int, 3), 1), 6);
+  lim := least(greatest(coalesce((args->>'limit')::int, 5), 1), 10);
+  s := private.ai_fpl_squad(v_id, n);
+  if s ? 'error' then return s; end if;
+  v_gw := (s->>'next_gameweek')::int;
+
+  -- The player to sell must be in the squad (accents and case ignored).
+  select x into outp from jsonb_array_elements(s->'rows') x
+   where public.unaccent(lower(x->>'player')) = public.unaccent(want)
+      or public.unaccent(lower(x->>'player')) like '%' || public.unaccent(want) || '%'
+   order by (public.unaccent(lower(x->>'player')) = public.unaccent(want)) desc limit 1;
+  if outp is null then
+    return jsonb_build_object('error', format('%s is not in this squad. The squad is: %s.', args->>'player_out',
+      (select string_agg(x->>'player', ', ') from jsonb_array_elements(s->'rows') x)));
+  end if;
+  budget := (outp->>'selling_price')::numeric + (s->>'bank')::numeric;
+
+  with squad as (select (x->>'fpl_player_id')::int id, (x->>'fpl_team_id')::int club from jsonb_array_elements(s->'rows') x),
+  clubs as (select club, count(*) c from squad where id <> (outp->>'fpl_player_id')::int group by club),
+  cand as (
+    select pl.fpl_player_id id, pl.web_name player, tm.display_name team, pl.fpl_team_id, round(pl.now_cost / 10.0, 1) price,
+           pl.status fpl_status, pl.chance_of_playing_next_round, nullif(pl.news, '') news, pl.selected_by_percent
+      from fpl_players pl left join teams tm on tm.team_id = pl.canonical_team_id
+     where pl.season_id = v_season and pl.element_type = (outp->>'element_type')::int
+       and pl.now_cost <= round(budget * 10) and pl.fpl_player_id not in (select id from squad)
+       and coalesce((select c from clubs where clubs.club = pl.fpl_team_id), 0) < 3
+       and pl.status not in ('u', 'n')
+  ),
+  proj as (
+    select v.fpl_player_id id, sum(v.expected_fpl_points) xp, avg(v.start_probability) filter (where f.matchweek = v_gw) start1
+      from fpl_projection_frontend_feed_v6 v join fixtures f on f.fixture_id = v.fixture_id
+     where f.league_id = 1 and f.season_id = v_season and f.matchweek between v_gw and v_gw + n - 1
+       and v.fpl_player_id in (select id from cand)
+     group by v.fpl_player_id
+  ),
+  ranked as (
+    select c.*, round(coalesce(p.xp, 0), 2) projected_over_gws, round(p.start1, 2) start_probability_next_gw,
+           round(coalesce(p.xp, 0) - (outp->>'projected_over_gws')::numeric, 2) gain_over_player_out,
+           private.social_next_fixtures(v_season, c.fpl_team_id, v_gw, n) next_fixtures
+      from cand c left join proj p on p.id = c.id
+     order by coalesce(p.xp, 0) desc, c.price limit lim
+  )
+  select jsonb_agg(to_jsonb(ranked) - 'id' - 'fpl_team_id' order by projected_over_gws desc, price) into res from ranked;
+
+  return jsonb_build_object('tool', 'fpl_transfer_options',
+    'source', jsonb_build_array('FPL public API (entry, picks, transfers)', 'fpl_players', 'fpl_projection_frontend_feed_v6'), 'as_of', now(), 'kind', 'mixed',
+    'gameweeks', s->'gameweeks',
+    'player_out', jsonb_build_object('player', outp->>'player', 'team', outp->>'team', 'position', outp->>'position',
+      'selling_price', (outp->>'selling_price')::numeric, 'projected_over_gws', (outp->>'projected_over_gws')::numeric,
+      'fpl_status', outp->>'fpl_status', 'news', outp->>'news'),
+    'bank', (s->>'bank')::numeric, 'budget', budget,
+    'leaders', jsonb_build_object(
+      'best_replacement', res->0->>'player',
+      'best_gain', (res->0->>'gain_over_player_out')::numeric,
+      'any_improvement', coalesce((res->0->>'gain_over_player_out')::numeric, 0) > 0),
+    'note', 'Same-position players the manager can afford (selling price of the player out plus the bank), not already in the squad, keeping at most 3 per club; ranked by FixtureShark projected points over gameweeks '
+         || (s->>'gameweeks') || ' (model estimates). The squad is as at the last deadline. A transfer beyond the free ones costs 4 points; free transfers are not in FPL''s public data.',
+    'rows', coalesce(res, '[]'::jsonb));
+end;
+$$;
+
+
+ALTER FUNCTION public.ai_tool_fpl_transfer_options(args jsonb) OWNER TO postgres;
 
 --
 -- Name: ai_tool_get_club_accounts(jsonb); Type: FUNCTION; Schema: public; Owner: postgres
@@ -1200,6 +1763,53 @@ end $$;
 ALTER FUNCTION public.ai_tool_get_fpl_projections(args jsonb) OWNER TO postgres;
 
 --
+-- Name: ai_tool_get_fpl_team(jsonb); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.ai_tool_get_fpl_team(args jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare s jsonb; rows jsonb; lead jsonb; v_id bigint;
+begin
+  begin v_id := (args->>'entry_id')::bigint; exception when others then v_id := null; end;
+  if v_id is null then return jsonb_build_object('error', 'Pass entry_id: the FPL team ID (the number in the team''s web address).'); end if;
+  s := private.ai_fpl_squad(v_id, (args->>'gameweeks')::int);
+  if s ? 'error' then return s; end if;
+  rows := s->'rows';
+  with r as (select x from jsonb_array_elements(rows) x)
+  select jsonb_build_object(
+    'best_captain', (select jsonb_agg(x->>'player') from r where (x->>'starting')::boolean
+                       and (x->>'projected_next_gw')::numeric = (select max((x->>'projected_next_gw')::numeric) from r where (x->>'starting')::boolean)),
+    'current_captain', (select x->>'player' from r where (x->>'captain')::boolean),
+    'lowest_projected_starters', (select jsonb_agg(p order by xp) from (
+        select x->>'player' p, (x->>'projected_next_gw')::numeric xp from r
+         where (x->>'starting')::boolean and (x->>'element_type')::int <> 1 order by 2 limit 2) z),
+    'bench_projected_above_a_starter', (select jsonb_agg(x->>'player') from r
+        where not (x->>'starting')::boolean and (x->>'element_type')::int <> 1
+          and (x->>'projected_next_gw')::numeric > (select min((y->>'projected_next_gw')::numeric) from jsonb_array_elements(rows) y
+                                                     where (y->>'starting')::boolean and (y->>'element_type')::int <> 1)),
+    'flagged', (select jsonb_agg(jsonb_build_object('player', x->>'player', 'status', x->>'fpl_status', 'news', x->>'news'))
+                  from r where x->>'fpl_status' <> 'a'),
+    'squad_projected_next_gw_starting_xi', (select round(sum((x->>'projected_next_gw')::numeric), 1) from r where (x->>'starting')::boolean),
+    'team_value', (select round(sum((x->>'price')::numeric), 1) from r))
+  into lead;
+  return jsonb_build_object('tool', 'get_fpl_team',
+    'source', jsonb_build_array('FPL public API (entry, picks, transfers)', 'fpl_players', 'fpl_projection_frontend_feed_v6'), 'as_of', now(), 'kind', 'mixed',
+    'entry', s->'entry', 'squad_gameweek', s->'squad_gameweek', 'next_gameweek', s->'next_gameweek', 'gameweeks', s->'gameweeks',
+    'bank', s->'bank', 'active_chip_last_deadline', s->'active_chip_last_deadline', 'chips_used', s->'chips_used',
+    'note', 'The squad is as it stood at the GW' || (s->>'squad_gameweek') || ' deadline; transfers made since then are not visible. '
+         || 'price is the current FPL price; selling_price follows FPL''s rule from the price paid (estimated from the season-start price when the transfer history is not available). '
+         || 'Free transfers are not in FPL''s public data. projected_* and start/minutes figures are FixtureShark model estimates (projected_over_gws sums gameweeks '
+         || (s->>'gameweeks') || '); status, news and prices are FPL data. Use the leaders object for any best/lowest claim.',
+    'leaders', lead, 'rows', rows);
+end;
+$$;
+
+
+ALTER FUNCTION public.ai_tool_get_fpl_team(args jsonb) OWNER TO postgres;
+
+--
 -- Name: ai_tool_get_league_table(jsonb); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -1364,6 +1974,54 @@ $$;
 
 
 ALTER FUNCTION public.apply_uk_3pm_blackout() OWNER TO postgres;
+
+--
+-- Name: ask_public_admit(text); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.ask_public_admit(p_client text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  d date := (now() at time zone 'Europe/London')::date;
+  day_start timestamptz := (d::timestamp at time zone 'Europe/London');
+  month_start timestamptz := (date_trunc('month', d)::timestamp at time zone 'Europe/London');
+  s text; h text; used int;
+  per_visitor int; day_cap numeric; month_cap numeric; enabled boolean;
+  spent_day numeric; spent_month numeric;
+  setting jsonb;
+begin
+  select coalesce((select value from public.ai_lab_settings where key = 'ask_public_enabled'), 'false'::jsonb)::text::boolean into enabled;
+  if not enabled then return jsonb_build_object('ok', false, 'reason', 'off'); end if;
+  per_visitor := coalesce((select value::text::int from public.ai_lab_settings where key = 'ask_per_visitor_day'), 5);
+  day_cap := coalesce((select value::text::numeric from public.ai_lab_settings where key = 'ask_daily_usd'), 3);
+  month_cap := coalesce((select value::text::numeric from public.ai_lab_settings where key = 'ask_monthly_usd'), 40);
+
+  select coalesce(sum(cost_usd), 0) into spent_day from public.ai_runs where channel = 'public' and created_at >= day_start;
+  select coalesce(sum(cost_usd), 0) into spent_month from public.ai_runs where channel = 'public' and created_at >= month_start;
+  if spent_month >= month_cap then return jsonb_build_object('ok', false, 'reason', 'month_cap'); end if;
+  if spent_day >= day_cap then return jsonb_build_object('ok', false, 'reason', 'day_cap'); end if;
+
+  delete from private.fpl_lookup_salt where day < d;
+  delete from private.ask_public_admits where day < d;
+  insert into private.fpl_lookup_salt (day, salt) values (d, encode(extensions.gen_random_bytes(16), 'hex'))
+  on conflict (day) do nothing;
+  select salt into s from private.fpl_lookup_salt where day = d;
+  h := md5(s || ':ask:' || coalesce(nullif(trim(p_client), ''), 'unknown'));
+
+  select n into used from private.ask_public_admits where day = d and client_hash = h for update;
+  if coalesce(used, 0) >= per_visitor then
+    return jsonb_build_object('ok', false, 'reason', 'visitor_cap', 'limit', per_visitor);
+  end if;
+  insert into private.ask_public_admits (day, client_hash, n) values (d, h, 1)
+  on conflict (day, client_hash) do update set n = ask_public_admits.n + 1;
+  return jsonb_build_object('ok', true, 'client_hash', h, 'remaining', per_visitor - coalesce(used, 0) - 1, 'limit', per_visitor);
+end;
+$$;
+
+
+ALTER FUNCTION public.ask_public_admit(p_client text) OWNER TO postgres;
 
 --
 -- Name: backfill_fixture_predictions(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -3058,6 +3716,57 @@ $$;
 ALTER FUNCTION public.current_season_id() OWNER TO postgres;
 
 --
+-- Name: dashboard_ops(integer); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.dashboard_ops(p_days integer DEFAULT 28) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  select jsonb_build_object(
+    'ai_fixtureshark', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
+select * from (
+select (created_at at time zone 'Europe/London')::date::text as date, 'fixtureshark' as site,
+       case channel when 'public' then 'Ask FixtureShark' when 'lab' then 'AI Lab tests' else coalesce(channel, 'Other') end as feature,
+       model, count(*)::int as calls, coalesce(sum(input_tokens),0)::bigint as input_tokens, coalesce(sum(output_tokens),0)::bigint as output_tokens,
+       round(coalesce(sum(cost_usd),0)::numeric, 4) as cost_usd
+  from public.ai_runs where created_at >= now() - interval '1 day' * p_days * 2 - interval '1 day' group by 1,2,3,4
+union all
+select (started_at at time zone 'Europe/London')::date::text, 'fixtureshark', 'X reply drafts', 'claude', count(*)::int, 0, 0, round(sum(llm_cost_usd)::numeric, 4)
+  from public.social_reply_runs where llm_cost_usd > 0 and started_at >= now() - interval '1 day' * p_days * 2 - interval '1 day' group by 1
+union all
+select (spent_at at time zone 'Europe/London')::date::text, 'fixtureshark', 'FPL evals', source, count(*)::int, 0, 0, round(sum(cost_usd)::numeric, 4)
+  from public.ai_external_spend where spent_at >= now() - interval '1 day' * p_days * 2 - interval '1 day' group by 1, 4
+) x order by date
+    ) x),
+    'fresh_fixtureshark', (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
+with runs as (
+  select 'Job: ' || job_name as item, coalesce(finished_at, started_at) as at, status, error_message as err from public.pipeline_runs where started_at >= now() - interval '45 days'
+  union all select 'Results (' || coalesce(source_name, '?') || ')', coalesce(finished_at, started_at), status, error_message from public.result_ingestion_runs where started_at >= now() - interval '45 days'
+  union all select 'FPL data', coalesce(completed_at, started_at), status, error_message from public.fpl_ingestion_runs where started_at >= now() - interval '45 days'
+  union all select 'Match import', coalesce(finished_at, started_at), status, error_message from public.match_import_runs where started_at >= now() - interval '45 days'
+),
+gaps as (select item, at, status, err, extract(epoch from at - lag(at) over (partition by item order by at)) / 3600 as gap_h from runs),
+agg as (
+  select item,
+    max(at) filter (where status in ('success', 'succeeded', 'ok', 'completed', 'done')) as last_ok_at,
+    (array_agg(status order by at desc))[1] as last_status,
+    (array_agg(left(err, 160) order by at desc))[1] as last_error,
+    max(at) as last_run_at,
+    count(*) as runs_45d,
+    percentile_cont(0.5) within group (order by gap_h) as median_gap_h
+  from gaps group by item)
+select 'fixtureshark' as site, item, last_ok_at, last_run_at, last_status, last_error, runs_45d,
+       round(greatest(26, 2.5 * coalesce(median_gap_h, 24))::numeric, 1) as expect_hours
+from agg where runs_45d > 1 or last_run_at >= now() - interval '14 days' order by item
+    ) x)
+  )
+$$;
+
+
+ALTER FUNCTION public.dashboard_ops(p_days integer) OWNER TO postgres;
+
+--
 -- Name: earlier_season(bigint, bigint); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -3274,6 +3983,16 @@ begin
                               'manage', private.email_new_token(v_id, 'manage', null));
   end if;
   update private.email_subscribers set status = 'confirmed', confirmed_at = now(), updated_at = now() where subscriber_id = v_id;
+  -- Tell the admin (best effort: social_notify swallows its own errors).
+  perform private.social_notify(jsonb_build_object(
+    'kind', 'new_subscriber',
+    'email', s.email,
+    'late_news', 'alerts' = any (s.topics),
+    'football', 'football_market' = any (s.topics),
+    'fpl_entry_id', s.fpl_entry_id,
+    'club', (select t.canonical_name from public.teams t where t.team_id = s.club_team_id),
+    'watchlist', coalesce(array_length(s.watchlist, 1), 0),
+    'confirmed_total', (select count(*) from private.email_subscribers where status = 'confirmed')));
   return jsonb_build_object('state', 'confirmed', 'football', 'football_market' = any (s.topics),
                             'manage', private.email_new_token(v_id, 'manage', null));
 end;
@@ -3863,6 +4582,22 @@ $$;
 ALTER FUNCTION public.fixture_derived_markets_cached(p_lambda_home numeric, p_lambda_away numeric, p_rho numeric) OWNER TO postgres;
 
 --
+-- Name: fpl_captain_picks(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.fpl_captain_picks() RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  select jsonb_build_object('kind', 'captain', 'gameweek', r->'gameweek', 'chosen_from', r->'chosen_from', 'options', r->'options')
+    from (select public.ai_tool_captain_options('{"limit": 3}'::jsonb) r) x
+   where not (r ? 'error');
+$$;
+
+
+ALTER FUNCTION public.fpl_captain_picks() OWNER TO postgres;
+
+--
 -- Name: fpl_clear_external_lineup(text, integer, bigint); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -3959,47 +4694,17 @@ ALTER FUNCTION public.fpl_defcon_rate90(p_element_type integer, p_minutes numeri
 CREATE FUNCTION public.fpl_entry_fetch(p_entry_id bigint) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
-    SET statement_timeout TO '8s'
     AS $$
-declare
-  hdr json := nullif(current_setting('request.headers', true), '')::json;
-  who text;
-  cached jsonb;
-  res jsonb;
+declare r jsonb;
 begin
-  if p_entry_id is null or p_entry_id < 1 or p_entry_id > 99999999 then
-    return jsonb_build_object('status', 'bad_id');
-  end if;
-
-  select c.result into cached from private.fpl_entry_cache c
-   where c.entry_id = p_entry_id and c.fetched_at > now() - interval '5 minutes';
-  if cached is not null then
-    return cached;
-  end if;
-
-  -- Client address: Cloudflare's header when present, else the real-IP
-  -- header, else the last X-Forwarded-For hop (the one the gateway added).
-  who := coalesce(
-    hdr ->> 'cf-connecting-ip',
-    hdr ->> 'x-real-ip',
-    nullif(trim(reverse(split_part(reverse(coalesce(hdr ->> 'x-forwarded-for', '')), ',', 1))), ''),
-    'unknown');
-  delete from private.fpl_entry_clients where called_at < now() - interval '2 minutes';
-  if (select count(*) from private.fpl_entry_clients
-       where client = who and called_at > now() - interval '1 minute') >= 12 then
-    return jsonb_build_object('status', 'busy');
-  end if;
-  insert into private.fpl_entry_clients (client) values (who);
-
-  -- The uncached body applies the shared 120-a-minute ceiling itself.
-  res := private.fpl_entry_fetch_uncached(p_entry_id);
-  if res ->> 'status' = 'ok' then
-    insert into private.fpl_entry_cache (entry_id, fetched_at, result)
-    values (p_entry_id, now(), res)
-    on conflict (entry_id) do update set fetched_at = excluded.fetched_at, result = excluded.result;
-  end if;
-  delete from private.fpl_entry_cache where fetched_at < now() - interval '1 hour';
-  return res;
+  r := private.fpl_entry_fetch_inner(p_entry_id);
+  perform private.fpl_lookup_note(
+    -- Ask FixtureShark calls this as service_role (or with no request at all).
+    case when nullif(current_setting('request.headers', true), '') is null
+           or coalesce(nullif(current_setting('request.jwt.claims', true), '')::json ->> 'role', '') = 'service_role'
+         then 'ask' else 'team' end,
+    p_entry_id, r ->> 'status');
+  return r;
 end;
 $$;
 
@@ -4030,159 +4735,12 @@ ALTER FUNCTION public.fpl_gameweek_for_date(p_season_id bigint, p_date date) OWN
 CREATE FUNCTION public.fpl_live_entry(p_entry_id bigint, p_event_id integer DEFAULT NULL::integer) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO ''
-    SET statement_timeout TO '9s'
     AS $$
-declare
-  hdr json := nullif(current_setting('request.headers', true), '')::json;
-  v_season bigint := public.fpl_current_season_id();
-  v_current int;
-  ev int;
-  gw record;
-  cached record;
-  who text;
-  st int;
-  body text;
-  entry_json jsonb;
-  picks_json jsonb;
-  elements int[];
-  v_model text;
-  v_snapshot timestamptz;
+declare r jsonb;
 begin
-  if p_entry_id is null or p_entry_id < 1 or p_entry_id > 99999999 then
-    return jsonb_build_object('status', 'bad_id');
-  end if;
-
-  select g.fpl_event_id into v_current from public.fpl_gameweeks g
-   where g.season_id = v_season and g.is_current order by g.fpl_event_id desc limit 1;
-  if v_current is null then
-    return jsonb_build_object('status', 'not_started');
-  end if;
-  ev := coalesce(p_event_id, v_current);
-  if ev < 1 or ev > v_current then
-    return jsonb_build_object('status', 'bad_event', 'current_event', v_current);
-  end if;
-  select g.fpl_event_id, g.name, g.deadline_time, g.finished, g.data_checked, g.is_current
-    into gw from public.fpl_gameweeks g where g.season_id = v_season and g.fpl_event_id = ev;
-
-  select c.* into cached from private.fpl_live_picks_cache c
-   where c.entry_id = p_entry_id and c.season_id = v_season and c.fpl_event_id = ev;
-
-  if cached is null then
-    who := coalesce(
-      hdr ->> 'cf-connecting-ip',
-      hdr ->> 'x-real-ip',
-      nullif(trim(reverse(split_part(reverse(coalesce(hdr ->> 'x-forwarded-for', '')), ',', 1))), ''),
-      'unknown');
-    -- FPL Live's own budget (11 Oct 2026), separate from Rate My Team's, so a
-    -- rush on one can't lock the other: 12 new teams a minute per visitor,
-    -- 120 a minute across the site.
-    delete from private.fpl_live_calls where called_at < now() - interval '2 minutes';
-    if (select count(*) from private.fpl_live_calls
-         where client = who and called_at > now() - interval '1 minute') >= 12 then
-      return jsonb_build_object('status', 'busy');
-    end if;
-    if (select count(*) from private.fpl_live_calls where called_at > now() - interval '1 minute') >= 120 then
-      return jsonb_build_object('status', 'busy');
-    end if;
-    insert into private.fpl_live_calls (client) values (who);
-
-    perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '3000');
-    begin
-      select h.status, h.content into st, body
-        from extensions.http_get('https://fantasy.premierleague.com/api/entry/' || p_entry_id || '/') h;
-    exception when others then
-      return jsonb_build_object('status', 'unavailable', 'fpl_status', 0);
-    end;
-    if st = 404 then return jsonb_build_object('status', 'not_found'); end if;
-    if st <> 200 then return jsonb_build_object('status', 'unavailable', 'fpl_status', st); end if;
-    entry_json := body::jsonb;
-
-    begin
-      select h.status, h.content into st, body
-        from extensions.http_get('https://fantasy.premierleague.com/api/entry/' || p_entry_id || '/event/' || ev || '/picks/') h;
-    exception when others then
-      return jsonb_build_object('status', 'unavailable', 'fpl_status', 0);
-    end;
-    if st = 404 then
-      return jsonb_build_object('status', 'no_picks', 'event', ev, 'current_event', v_current,
-        'entry', jsonb_build_object('id', p_entry_id, 'name', entry_json ->> 'name'));
-    end if;
-    if st <> 200 then return jsonb_build_object('status', 'unavailable', 'fpl_status', st); end if;
-    picks_json := body::jsonb;
-
-    insert into private.fpl_live_picks_cache (entry_id, season_id, fpl_event_id, fetched_at, entry, picks)
-    values (p_entry_id, v_season, ev, now(),
-      jsonb_build_object(
-        'id', p_entry_id,
-        'name', entry_json ->> 'name',
-        'player_name', trim(coalesce(entry_json ->> 'player_first_name', '') || ' ' || coalesce(entry_json ->> 'player_last_name', ''))),
-      jsonb_build_object(
-        'active_chip', picks_json -> 'active_chip',
-        'event_transfers_cost', coalesce((picks_json -> 'entry_history' ->> 'event_transfers_cost')::int, 0),
-        'automatic_subs', coalesce((select jsonb_agg(jsonb_build_object('element_in', (s ->> 'element_in')::int, 'element_out', (s ->> 'element_out')::int))
-                                    from jsonb_array_elements(picks_json -> 'automatic_subs') s), '[]'::jsonb),
-        'picks', coalesce((select jsonb_agg(jsonb_build_object(
-                     'element', (p ->> 'element')::int, 'position', (p ->> 'position')::int,
-                     'multiplier', (p ->> 'multiplier')::int, 'is_captain', (p ->> 'is_captain')::boolean,
-                     'is_vice_captain', (p ->> 'is_vice_captain')::boolean) order by (p ->> 'position')::int)
-                   from jsonb_array_elements(picks_json -> 'picks') p), '[]'::jsonb)))
-    on conflict (entry_id, season_id, fpl_event_id) do nothing;
-    select c.* into cached from private.fpl_live_picks_cache c
-     where c.entry_id = p_entry_id and c.season_id = v_season and c.fpl_event_id = ev;
-  end if;
-
-  select array_agg((p ->> 'element')::int) into elements from jsonb_array_elements(cached.picks -> 'picks') p;
-
-  -- Deadline projections: the latest pre-deadline snapshot, preferring the
-  -- model the site shows (leaguewide_v6).
-  select s.model_version, s.snapshot_at into v_model, v_snapshot
-  from public.fpl_projection_snapshots s
-  where s.season_id = v_season and s.fpl_event_id = ev and s.snapshot_kind = 'pre_deadline'
-  order by (s.model_version = 'leaguewide_v6') desc, s.snapshot_at desc
-  limit 1;
-
-  return jsonb_build_object(
-    'status', 'ok',
-    'entry', cached.entry,
-    'event', jsonb_build_object('id', ev, 'name', gw.name, 'deadline', gw.deadline_time, 'finished', gw.finished,
-                                'data_checked', gw.data_checked, 'is_current', gw.is_current, 'current_event', v_current),
-    'picks', cached.picks,
-    'players', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'id', p.fpl_player_id, 'web_name', p.web_name, 'slug', p.slug, 'team', p.fpl_team_id, 'type', p.element_type,
-        'minutes', coalesce(le.minutes, 0), 'explain', coalesce(le.explain, '[]'::jsonb)))
-      from public.fpl_players p
-      left join public.fpl_live_elements le
-        on le.season_id = v_season and le.fpl_event_id = ev and le.fpl_player_id = p.fpl_player_id
-      where p.season_id = v_season and p.fpl_player_id = any(elements)), '[]'::jsonb),
-    'teams', coalesce((select jsonb_agg(jsonb_build_object('id', t.fpl_team_id, 'short_name', t.short_name, 'name', t.name) order by t.fpl_team_id)
-      from public.fpl_teams t where t.season_id = v_season), '[]'::jsonb),
-    'fixtures', coalesce(
-      (select jsonb_agg(jsonb_build_object(
-          'id', lf.fpl_fixture_id, 'team_h', lf.team_h, 'team_a', lf.team_a, 'kickoff_time', lf.kickoff_time,
-          'started', lf.started, 'finished_provisional', lf.finished_provisional, 'finished', lf.finished,
-          'minutes', lf.minutes, 'team_h_score', lf.team_h_score, 'team_a_score', lf.team_a_score,
-          'bps', lf.bps, 'bonus', lf.bonus) order by lf.kickoff_time, lf.fpl_fixture_id)
-       from public.fpl_live_fixtures lf where lf.season_id = v_season and lf.fpl_event_id = ev),
-      (select jsonb_agg(jsonb_build_object(
-          'id', f.fpl_fixture_id, 'team_h', f.fpl_home_team_id, 'team_a', f.fpl_away_team_id, 'kickoff_time', f.kickoff_time,
-          'started', coalesce(f.started, false), 'finished_provisional', coalesce(f.finished, false), 'finished', coalesce(f.finished, false),
-          'minutes', 0, 'team_h_score', f.team_h_score, 'team_a_score', f.team_a_score,
-          'bps', '[]'::jsonb, 'bonus', '[]'::jsonb) order by f.kickoff_time, f.fpl_fixture_id)
-       from public.fpl_fixtures f where f.season_id = v_season and f.fpl_event_id = ev),
-      '[]'::jsonb),
-    'projections', coalesce((
-      select jsonb_agg(jsonb_build_object('element', s.fpl_player_id,
-        'fixture', coalesce((select ff.fpl_fixture_id from public.fpl_fixtures ff
-                              where ff.season_id = v_season and ff.canonical_fixture_id = s.fixture_id limit 1), s.fixture_id),
-        'xp', round(s.expected_fpl_points, 2)))
-      from public.fpl_projection_snapshots s
-      where s.season_id = v_season and s.fpl_event_id = ev and s.snapshot_kind = 'pre_deadline'
-        and s.model_version = v_model and s.snapshot_at = v_snapshot and s.fpl_player_id = any(elements)), '[]'::jsonb),
-    'projection_model', v_model,
-    'live_updated_at', (select max(lf.fetched_at) from public.fpl_live_fixtures lf where lf.season_id = v_season and lf.fpl_event_id = ev),
-    'picks_fetched_at', cached.fetched_at
-  );
+  r := private.fpl_live_entry_inner(p_entry_id, p_event_id);
+  perform private.fpl_lookup_note('live', p_entry_id, r ->> 'status');
+  return r;
 end;
 $$;
 
@@ -4242,6 +4800,32 @@ $$;
 
 
 ALTER FUNCTION public.fpl_optimizer_rate_ok(p_client text) OWNER TO postgres;
+
+--
+-- Name: fpl_points_distribution_store(bigint, integer, text, jsonb); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.fpl_points_distribution_store(p_season bigint, p_gw integer, p_model text, p_rows jsonb) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare n int;
+begin
+  delete from public.fpl_points_distribution where season_id = p_season and fpl_event_id = p_gw;
+  insert into public.fpl_points_distribution (season_id, fpl_event_id, fpl_player_id, model_version, generated_at, xpts, mean,
+         p10, p25, p50, p75, p90, p_blank, p_return, p_haul, q)
+  select p_season, p_gw, (r->>'fpl_player_id')::int, p_model, now(), (r->>'xpts')::numeric, (r->>'mean')::numeric,
+         (r->>'p10')::numeric, (r->>'p25')::numeric, (r->>'p50')::numeric, (r->>'p75')::numeric, (r->>'p90')::numeric,
+         (r->>'p_blank')::numeric, (r->>'p_return')::numeric, (r->>'p_haul')::numeric,
+         array(select x::numeric from jsonb_array_elements_text(r->'q') x)
+    from jsonb_array_elements(p_rows) r;
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+
+
+ALTER FUNCTION public.fpl_points_distribution_store(p_season bigint, p_gw integer, p_model text, p_rows jsonb) OWNER TO postgres;
 
 --
 -- Name: fpl_production_model_version(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -5326,6 +5910,43 @@ $$;
 
 
 ALTER FUNCTION public.get_email_alerts_admin() OWNER TO postgres;
+
+--
+-- Name: get_email_subscribers_admin(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.get_email_subscribers_admin() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+declare v_season bigint := public.fpl_current_season_id();
+begin
+  if not public.is_admin() then raise exception 'admin only'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'subscriber_id', s.subscriber_id,
+             'email', private.mask_email(s.email),
+             'status', s.status,
+             'weekly', true,
+             'late_news', 'alerts' = any (s.topics),
+             'football', 'football_market' = any (s.topics),
+             'fpl_entry_id', s.fpl_entry_id,
+             'club', t.canonical_name,
+             'watchlist', (select coalesce(jsonb_agg(p.web_name order by p.web_name), '[]'::jsonb)
+                             from public.fpl_players p
+                            where p.season_id = v_season and p.fpl_player_id = any (s.watchlist)),
+             'late_news_sent', (select count(*) from private.email_alert_log a where a.subscriber_id = s.subscriber_id),
+             'created_at', s.created_at,
+             'confirmed_at', s.confirmed_at,
+             'unsubscribed_at', s.unsubscribed_at)
+           order by s.created_at desc)
+      from private.email_subscribers s
+      left join public.teams t on t.team_id = s.club_team_id), '[]'::jsonb);
+end;
+$$;
+
+
+ALTER FUNCTION public.get_email_subscribers_admin() OWNER TO postgres;
 
 --
 -- Name: get_fpl_default_matchweek(bigint, bigint); Type: FUNCTION; Schema: public; Owner: postgres
@@ -12408,6 +13029,73 @@ end $_$;
 ALTER FUNCTION public.sf_test_rpc(p_fn text, p_args jsonb) OWNER TO postgres;
 
 --
+-- Name: site_search(text, integer); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.site_search(q text, p_limit integer DEFAULT 8) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+  with p as (
+    select lower(public.unaccent(trim(coalesce(q, '')))) as t,
+           least(greatest(coalesce(p_limit, 8), 1), 20) as lim
+  ),
+  pl_teams as (
+    select distinct canonical_team_id as team_id from public.fpl_players
+     where season_id = public.fpl_current_season_id() and canonical_team_id is not null
+  ),
+  hits as (
+    -- clubs
+    select 'club' as kind, coalesce(t.display_name, t.canonical_name) as label,
+           case when pt.team_id is not null then 'Premier League club' else 'Club' end as sub,
+           '/football/teams/' || t.slug as path,
+           lower(public.unaccent(coalesce(t.display_name, t.canonical_name))) as n,
+           case when pt.team_id is not null then 0 else 1 end as boost
+      from public.teams t left join pl_teams pt on pt.team_id = t.team_id
+     where t.slug is not null
+    union all
+    -- FPL players this season
+    select 'fpl_player', f.web_name,
+           'FPL ' || (array['GK','DEF','MID','FWD'])[f.element_type] || ', £' || to_char(f.now_cost / 10.0, 'FM990.0') || 'm',
+           '/fpl/players/' || f.slug,
+           lower(public.unaccent(f.first_name || ' ' || f.second_name || ' ' || f.web_name)),
+           case when f.total_points >= 30 then 0 else 1 end
+      from public.fpl_players f
+     where f.season_id = public.fpl_current_season_id() and f.slug is not null
+    union all
+    select 'nfl_team', n.name, 'NFL team', '/nfl/teams/' || n.slug, lower(public.unaccent(n.name || ' ' || coalesce(n.short_name, ''))), 0
+      from public.nfl_teams n where n.slug is not null
+    union all
+    select 'nfl_player', n.name, 'NFL ' || coalesce(n.position, '') || coalesce(', ' || n.team_name, ''), '/nfl/players/' || n.slug,
+           lower(public.unaccent(n.name)), case when n.status = 'ACT' then 1 else 3 end
+      from public.nfl_players n where n.slug is not null
+    union all
+    select 'tennis_player', coalesce(tp.full_name, tp.name), 'Tennis, ' || tp.tour, '/tennis/players/' || lower(tp.tour) || '/' || tp.slug,
+           lower(public.unaccent(coalesce(tp.full_name, '') || ' ' || tp.name)), case when tp.latest_rank <= 100 and tp.last_year >= extract(year from now()) - 1 then 1 else 3 end
+      from public.tennis_players tp where tp.slug is not null
+  ),
+  scored as (
+    select h.kind, h.label, h.sub, h.path, h.boost,
+           case when h.n = p.t or lower(public.unaccent(h.label)) = p.t then 0
+                when left(h.n, length(p.t)) = p.t then 1
+                when strpos(' ' || h.n, ' ' || p.t) > 0 then 2
+                else 3 end as score
+      from hits h, p
+     where length(p.t) >= 2
+       -- inside a word only from 4 letters ("ars" shouldn't find the Bears)
+       and (strpos(' ' || h.n, ' ' || p.t) > 0 or (length(p.t) >= 4 and strpos(h.n, p.t) > 0))
+  ),
+  best as (select distinct on (path) * from scored order by path, score, boost),
+  top as (select * from best order by score + boost, score, length(label), label limit (select lim from p))
+  select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'label', label, 'sub', sub, 'path', path)
+                  order by score + boost, score, length(label), label), '[]'::jsonb)
+    from top;
+$$;
+
+
+ALTER FUNCTION public.site_search(q text, p_limit integer) OWNER TO postgres;
+
+--
 -- Name: slugify(text); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -14017,6 +14705,26 @@ ALTER SEQUENCE public.ai_credit_checks_check_id_seq OWNED BY public.ai_credit_ch
 
 
 --
+-- Name: ai_data_sources; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.ai_data_sources (
+    source text NOT NULL,
+    describe text NOT NULL,
+    notes text,
+    exclude text[] DEFAULT '{}'::text[] NOT NULL,
+    default_order text,
+    max_rows integer DEFAULT 40 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    kind text DEFAULT 'table'::text NOT NULL,
+    args jsonb DEFAULT '{}'::jsonb NOT NULL,
+    CONSTRAINT ai_data_sources_kind_chk CHECK ((kind = ANY (ARRAY['table'::text, 'rpc'::text])))
+);
+
+
+ALTER TABLE public.ai_data_sources OWNER TO postgres;
+
+--
 -- Name: ai_external_spend; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -14160,6 +14868,11 @@ CREATE TABLE public.ai_runs (
     error text,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    channel text DEFAULT 'lab'::text NOT NULL,
+    client_hash text,
+    question_key text,
+    response jsonb,
+    cached_from bigint,
     CONSTRAINT ai_runs_answer_type_check CHECK ((answer_type = ANY (ARRAY['answered'::text, 'partial'::text, 'refused'::text])))
 );
 
@@ -14186,6 +14899,24 @@ ALTER SEQUENCE public.ai_runs_run_id_seq OWNER TO postgres;
 
 ALTER SEQUENCE public.ai_runs_run_id_seq OWNED BY public.ai_runs.run_id;
 
+
+--
+-- Name: ai_site_pages; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.ai_site_pages (
+    path text NOT NULL,
+    title text NOT NULL,
+    section text NOT NULL,
+    answers text NOT NULL,
+    notes text,
+    keywords text,
+    sources text[] DEFAULT '{}'::text[] NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.ai_site_pages OWNER TO postgres;
 
 --
 -- Name: analysis_results; Type: TABLE; Schema: public; Owner: postgres
@@ -19736,6 +20467,32 @@ CREATE TABLE public.fpl_player_snapshots (
 
 
 ALTER TABLE public.fpl_player_snapshots OWNER TO postgres;
+
+--
+-- Name: fpl_points_distribution; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.fpl_points_distribution (
+    season_id bigint NOT NULL,
+    fpl_event_id integer NOT NULL,
+    fpl_player_id integer NOT NULL,
+    model_version text,
+    generated_at timestamp with time zone DEFAULT now() NOT NULL,
+    xpts numeric,
+    mean numeric,
+    p10 numeric,
+    p25 numeric,
+    p50 numeric,
+    p75 numeric,
+    p90 numeric,
+    p_blank numeric,
+    p_return numeric,
+    p_haul numeric,
+    q numeric[] NOT NULL
+);
+
+
+ALTER TABLE public.fpl_points_distribution OWNER TO postgres;
 
 --
 -- Name: fpl_projection_snapshots; Type: TABLE; Schema: public; Owner: postgres
@@ -28244,6 +29001,14 @@ ALTER TABLE ONLY public.ai_credit_checks
 
 
 --
+-- Name: ai_data_sources ai_data_sources_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.ai_data_sources
+    ADD CONSTRAINT ai_data_sources_pkey PRIMARY KEY (source);
+
+
+--
 -- Name: ai_external_spend ai_external_spend_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -28305,6 +29070,14 @@ ALTER TABLE ONLY public.ai_run_truth
 
 ALTER TABLE ONLY public.ai_runs
     ADD CONSTRAINT ai_runs_pkey PRIMARY KEY (run_id);
+
+
+--
+-- Name: ai_site_pages ai_site_pages_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.ai_site_pages
+    ADD CONSTRAINT ai_site_pages_pkey PRIMARY KEY (path);
 
 
 --
@@ -29057,6 +29830,14 @@ ALTER TABLE ONLY public.fpl_player_start_record
 
 ALTER TABLE ONLY public.fpl_players
     ADD CONSTRAINT fpl_players_pkey PRIMARY KEY (fpl_player_id, season_id);
+
+
+--
+-- Name: fpl_points_distribution fpl_points_distribution_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.fpl_points_distribution
+    ADD CONSTRAINT fpl_points_distribution_pkey PRIMARY KEY (season_id, fpl_event_id, fpl_player_id);
 
 
 --
@@ -30120,6 +30901,20 @@ ALTER TABLE ONLY public.teams
 --
 
 CREATE INDEX ai_runs_batch_idx ON public.ai_runs USING btree (batch_id);
+
+
+--
+-- Name: ai_runs_channel_created_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ai_runs_channel_created_idx ON public.ai_runs USING btree (channel, created_at);
+
+
+--
+-- Name: ai_runs_public_key_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX ai_runs_public_key_idx ON public.ai_runs USING btree (question_key, created_at DESC) WHERE (channel = 'public'::text);
 
 
 --
@@ -32833,6 +33628,12 @@ CREATE POLICY ai_credit_checks_admin_all ON public.ai_credit_checks USING (publi
 
 
 --
+-- Name: ai_data_sources; Type: ROW SECURITY; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.ai_data_sources ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: ai_external_spend; Type: ROW SECURITY; Schema: public; Owner: postgres
 --
 
@@ -32922,6 +33723,12 @@ ALTER TABLE public.ai_runs ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY ai_runs_admin_all ON public.ai_runs USING (public.is_admin()) WITH CHECK (public.is_admin());
 
+
+--
+-- Name: ai_site_pages; Type: ROW SECURITY; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.ai_site_pages ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: analysis_results; Type: ROW SECURITY; Schema: public; Owner: postgres
@@ -33799,6 +34606,19 @@ CREATE POLICY fpl_player_start_record_read ON public.fpl_player_start_record FOR
 --
 
 ALTER TABLE public.fpl_players ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: fpl_points_distribution; Type: ROW SECURITY; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.fpl_points_distribution ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: fpl_points_distribution fpl_points_distribution_read; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY fpl_points_distribution_read ON public.fpl_points_distribution FOR SELECT USING (true);
+
 
 --
 -- Name: fpl_price_predictor_nights; Type: ROW SECURITY; Schema: public; Owner: postgres
@@ -34716,6 +35536,7 @@ GRANT USAGE ON SCHEMA public TO postgres;
 GRANT USAGE ON SCHEMA public TO anon;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT USAGE ON SCHEMA public TO service_role;
+GRANT USAGE ON SCHEMA public TO dashboard_reader;
 
 
 --
@@ -34758,6 +35579,14 @@ GRANT ALL ON FUNCTION public._require_admin() TO service_role;
 
 
 --
+-- Name: FUNCTION admin_ask_questions(p_days integer); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.admin_ask_questions(p_days integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_ask_questions(p_days integer) TO authenticated;
+
+
+--
 -- Name: FUNCTION admin_digest_finish(p_send_id bigint, p_ok boolean, p_note text); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -34779,6 +35608,38 @@ GRANT ALL ON FUNCTION public.admin_digest_get(p_day date, p_edition text) TO aut
 
 REVOKE ALL ON FUNCTION public.admin_digest_send_now(p_edition text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.admin_digest_send_now(p_edition text) TO authenticated;
+
+
+--
+-- Name: FUNCTION admin_fpl_lookups(p_days integer); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.admin_fpl_lookups(p_days integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_fpl_lookups(p_days integer) TO authenticated;
+
+
+--
+-- Name: FUNCTION admin_get_notify_email(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.admin_get_notify_email() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_get_notify_email() TO authenticated;
+
+
+--
+-- Name: FUNCTION admin_home(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.admin_home() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_home() TO authenticated;
+
+
+--
+-- Name: FUNCTION admin_set_notify_email(p_email text); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.admin_set_notify_email(p_email text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_set_notify_email(p_email text) TO authenticated;
 
 
 --
@@ -34807,6 +35668,14 @@ GRANT ALL ON FUNCTION public.ai_current_season(p_league_id bigint) TO service_ro
 
 
 --
+-- Name: FUNCTION ai_data_source_spec(p_source text); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.ai_data_source_spec(p_source text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_data_source_spec(p_source text) TO service_role;
+
+
+--
 -- Name: FUNCTION ai_fpl_position(p integer); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -34828,6 +35697,14 @@ GRANT ALL ON FUNCTION public.ai_lab_enqueue_batch(p_name text, p_model text, p_p
 --
 
 REVOKE ALL ON FUNCTION public.ai_lab_process_queue() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION ai_lab_weekly_check(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.ai_lab_weekly_check() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_lab_weekly_check() TO service_role;
 
 
 --
@@ -34895,6 +35772,22 @@ GRANT ALL ON FUNCTION public.ai_tool_best_fpl_combination(args jsonb) TO service
 
 
 --
+-- Name: FUNCTION ai_tool_best_fpl_xi(args jsonb); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.ai_tool_best_fpl_xi(args jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_tool_best_fpl_xi(args jsonb) TO service_role;
+
+
+--
+-- Name: FUNCTION ai_tool_captain_options(args jsonb); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.ai_tool_captain_options(args jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_tool_captain_options(args jsonb) TO service_role;
+
+
+--
 -- Name: FUNCTION ai_tool_compare_fixture_runs(args jsonb); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -34916,6 +35809,22 @@ GRANT ALL ON FUNCTION public.ai_tool_compare_fpl_players(args jsonb) TO service_
 
 REVOKE ALL ON FUNCTION public.ai_tool_find_entity(args jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.ai_tool_find_entity(args jsonb) TO service_role;
+
+
+--
+-- Name: FUNCTION ai_tool_find_site_pages(args jsonb); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.ai_tool_find_site_pages(args jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_tool_find_site_pages(args jsonb) TO service_role;
+
+
+--
+-- Name: FUNCTION ai_tool_fpl_transfer_options(args jsonb); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.ai_tool_fpl_transfer_options(args jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_tool_fpl_transfer_options(args jsonb) TO service_role;
 
 
 --
@@ -34967,6 +35876,14 @@ GRANT ALL ON FUNCTION public.ai_tool_get_fpl_projections(args jsonb) TO service_
 
 
 --
+-- Name: FUNCTION ai_tool_get_fpl_team(args jsonb); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.ai_tool_get_fpl_team(args jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_tool_get_fpl_team(args jsonb) TO service_role;
+
+
+--
 -- Name: FUNCTION ai_tool_get_league_table(args jsonb); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -34996,6 +35913,14 @@ GRANT ALL ON FUNCTION public.ai_tool_get_tv_listings(args jsonb) TO service_role
 
 REVOKE ALL ON FUNCTION public.apply_uk_3pm_blackout() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.apply_uk_3pm_blackout() TO service_role;
+
+
+--
+-- Name: FUNCTION ask_public_admit(p_client text); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.ask_public_admit(p_client text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ask_public_admit(p_client text) TO service_role;
 
 
 --
@@ -35194,6 +36119,15 @@ GRANT ALL ON FUNCTION public.current_season_id() TO service_role;
 
 
 --
+-- Name: FUNCTION dashboard_ops(p_days integer); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.dashboard_ops(p_days integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.dashboard_ops(p_days integer) TO service_role;
+GRANT ALL ON FUNCTION public.dashboard_ops(p_days integer) TO dashboard_reader;
+
+
+--
 -- Name: FUNCTION email_admin_send_test(p_fpl_id bigint, p_club bigint, p_watch integer[]); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -35372,6 +36306,16 @@ GRANT ALL ON FUNCTION public.fixture_derived_markets_cached(p_lambda_home numeri
 
 
 --
+-- Name: FUNCTION fpl_captain_picks(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.fpl_captain_picks() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.fpl_captain_picks() TO anon;
+GRANT ALL ON FUNCTION public.fpl_captain_picks() TO authenticated;
+GRANT ALL ON FUNCTION public.fpl_captain_picks() TO service_role;
+
+
+--
 -- Name: FUNCTION fpl_clear_external_lineup(p_source text, p_event integer, p_team_id bigint); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -35422,6 +36366,14 @@ GRANT ALL ON FUNCTION public.fpl_live_entry(p_entry_id bigint, p_event_id intege
 
 REVOKE ALL ON FUNCTION public.fpl_optimizer_rate_ok(p_client text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.fpl_optimizer_rate_ok(p_client text) TO service_role;
+
+
+--
+-- Name: FUNCTION fpl_points_distribution_store(p_season bigint, p_gw integer, p_model text, p_rows jsonb); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.fpl_points_distribution_store(p_season bigint, p_gw integer, p_model text, p_rows jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.fpl_points_distribution_store(p_season bigint, p_gw integer, p_model text, p_rows jsonb) TO service_role;
 
 
 --
@@ -35639,6 +36591,14 @@ GRANT ALL ON FUNCTION public.get_email_admin() TO service_role;
 
 REVOKE ALL ON FUNCTION public.get_email_alerts_admin() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.get_email_alerts_admin() TO authenticated;
+
+
+--
+-- Name: FUNCTION get_email_subscribers_admin(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.get_email_subscribers_admin() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.get_email_subscribers_admin() TO authenticated;
 
 
 --
@@ -36881,6 +37841,16 @@ GRANT ALL ON FUNCTION public.sf_test_rpc(p_fn text, p_args jsonb) TO authenticat
 
 
 --
+-- Name: FUNCTION site_search(q text, p_limit integer); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.site_search(q text, p_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.site_search(q text, p_limit integer) TO anon;
+GRANT ALL ON FUNCTION public.site_search(q text, p_limit integer) TO authenticated;
+GRANT ALL ON FUNCTION public.site_search(q text, p_limit integer) TO service_role;
+
+
+--
 -- Name: FUNCTION snapshot_due_fpl_projections(); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -37252,6 +38222,13 @@ GRANT SELECT,USAGE ON SEQUENCE public.ai_credit_checks_check_id_seq TO authentic
 
 
 --
+-- Name: TABLE ai_data_sources; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.ai_data_sources TO service_role;
+
+
+--
 -- Name: TABLE ai_external_spend; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -37320,6 +38297,13 @@ GRANT ALL ON TABLE public.ai_runs TO service_role;
 --
 
 GRANT USAGE ON SEQUENCE public.ai_runs_run_id_seq TO service_role;
+
+
+--
+-- Name: TABLE ai_site_pages; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.ai_site_pages TO service_role;
 
 
 --
@@ -38570,6 +39554,15 @@ GRANT ALL ON TABLE public.fpl_player_season_totals TO service_role;
 GRANT SELECT ON TABLE public.fpl_player_snapshots TO anon;
 GRANT SELECT ON TABLE public.fpl_player_snapshots TO authenticated;
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.fpl_player_snapshots TO service_role;
+
+
+--
+-- Name: TABLE fpl_points_distribution; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.fpl_points_distribution TO service_role;
+GRANT SELECT ON TABLE public.fpl_points_distribution TO anon;
+GRANT SELECT ON TABLE public.fpl_points_distribution TO authenticated;
 
 
 --
