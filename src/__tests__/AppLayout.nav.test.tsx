@@ -65,7 +65,7 @@ describe('AppLayout main nav', () => {
     expect(m.getByRole('link', { name: /^NFL/ })).toHaveAttribute('href', '/nfl');
     expect(m.getByRole('link', { name: /^Tennis/ })).toHaveAttribute('href', '/tennis');
     expect(m.getByRole('link', { name: /^Intnl/ })).toHaveAttribute('href', '/international');
-    expect(m.getByRole('link', { name: 'Play' })).toHaveAttribute('href', '/play/beat-the-shark/');
+    expect(m.getByRole('link', { name: 'Play & Learn' })).toHaveAttribute('href', '/play/beat-the-shark/');
     expect(m.queryByRole('button', { name: /^Club|^FPL|^Play/ })).not.toBeInTheDocument();
     // Admin keeps its dropdown, for admins only.
     expect(m.getByRole('button', { name: /^Admin/ })).toBeInTheDocument();

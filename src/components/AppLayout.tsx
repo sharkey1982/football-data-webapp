@@ -351,14 +351,16 @@ export default function AppLayout() {
   // Play (Chris, 7 Oct 2026): the Beat the Shark games, one per sport,
   // after the sports and before Admin.
   const playGroup: NavGroup = {
-    label: 'Play',
+    // Play & Learn (Chris, 11 Dec 2026): the poker and blackjack trainers
+    // teach odds and probability, so they sit under Learn.
+    label: 'Play & Learn',
     // At the right-hand end on a wide screen: open leftwards so the menu
     // stays on the page (on a phone it wraps to the left and opens right).
     alignRight: true,
     // Two headed groups, as on the games' own picker (Chris, 7 Oct 2026).
     sections: [
       {
-        label: 'Sports',
+        label: 'Play',
         items: [
           { to: BEAT_THE_SHARK.football.href, label: 'Football', matchPrefix: BEAT_THE_SHARK.football.href, external: true },
           { to: BEAT_THE_SHARK.nfl.href, label: 'NFL', matchPrefix: BEAT_THE_SHARK.nfl.href, external: true },
@@ -372,7 +374,7 @@ export default function AppLayout() {
         items: [{ to: '/shark-fantasy', label: 'Shark Fantasy', matchPrefix: '/shark-fantasy' }],
       }] : []),
       {
-        label: 'Casino & probability',
+        label: 'Learn: odds and probability',
         items: [
           { to: BEAT_THE_SHARK.blackjack.href, label: 'Blackjack: all the games', matchPrefix: BEAT_THE_SHARK.blackjack.href, external: true },
           { to: BEAT_THE_SHARK.poker.href, label: 'Poker: all the trainers', matchPrefix: BEAT_THE_SHARK.poker.href, external: true },
@@ -539,8 +541,8 @@ export default function AppLayout() {
               ))}
               <li>
                 {/* The games are their own site behind a proxy: a plain <a>. */}
-                <a href={BEAT_THE_SHARK.football.href} title="Beat the Shark: the games" className="flex items-center px-2.5 py-1.5 rounded transition-colors text-chalk-200 hover:bg-pitch-700 hover:text-chalk-100">
-                  Play
+                <a href={BEAT_THE_SHARK.football.href} title="Beat the Shark: games and trainers" className="flex items-center px-2.5 py-1.5 rounded transition-colors text-chalk-200 hover:bg-pitch-700 hover:text-chalk-100">
+                  Play &amp; Learn
                 </a>
               </li>
               {isAdmin && adminGroup && <NavDropdown group={adminGroup} />}
@@ -603,8 +605,8 @@ export default function AppLayout() {
                 ))}
                 <li className="border-b border-chalk-200">
                   <a href={BEAT_THE_SHARK.football.href} className="flex items-baseline justify-between gap-3 py-3">
-                    <strong className="font-display text-lg font-extrabold">Play</strong>
-                    <span className="text-sm text-ink-500">Beat the Shark games</span>
+                    <strong className="font-display text-lg font-extrabold">Play &amp; Learn</strong>
+                    <span className="text-sm text-ink-500">Games, and poker and blackjack trainers</span>
                   </a>
                 </li>
               </ul>
