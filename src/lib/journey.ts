@@ -108,9 +108,8 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
           { label: 'Fixture Heat Map', to: '/football/fixture-heat-map', blurb: 'Which teams have the kindest run of fixtures, in the Championship and every other league we predict.' },
           { label: 'Team Strength', to: '/team-strength', blurb: 'Every club\u2019s attack and defence rating, with projected against actual.' },
           { label: 'Head to Heads', to: '/preview', blurb: 'Pick any two teams for a full head-to-head and prediction.' },
-          { label: 'Model Accuracy', to: '/football/model-accuracy', blurb: 'How the predictions have actually performed \u2014 calibration, hit rate and the baselines.' },
-          { label: 'Model Returns', to: '/football/model-returns', blurb: 'What those predictions would have returned as bets, at real prices.' },
-          { label: 'Model Scorecard', to: '/football/model-scorecard', blurb: 'How accurate the forecasts are against the betting market, by division and season.' },
+          // One entry for the three track-record pages, which share a tab bar (11 Dec 2026 site tidy).
+          { label: 'Model Track Record', to: '/football/model-accuracy', blurb: 'How accurate the predictions have been, against the betting market, and what they would have returned.', matchPrefix: ['/football/model-accuracy', '/football/model-scorecard', '/football/model-returns'] },
         ],
       },
     ],
@@ -363,7 +362,7 @@ export const HUB_GROUPS: Partial<Record<ThemeKey, HubGroup[]>> = {
       name: 'Insights & model',
       paths: [
         '/football/leagues-compared', '/football/countries-compared', '/team-strength', '/football/market-efficiency',
-        '/football/model-accuracy', '/football/model-returns', '/football/model-scorecard', '/finance', '/finance/compare', '/finance/promotion-relegation', '/results-data',
+        '/football/model-accuracy', '/finance', '/finance/compare', '/finance/promotion-relegation', '/results-data',
       ],
     },
   ],

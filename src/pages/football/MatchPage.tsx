@@ -16,7 +16,7 @@
 // ============================================================================
 
 import { TeamLink } from '../../components/EntityLinks';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDocumentHead } from '../../hooks/useDocumentHead';
 import { getMatchBySlug, marketRecordSentence, mostLikelyScore, type MatchPagePrediction } from '../../lib/matchPageApi';
@@ -28,6 +28,8 @@ import { hasKickedOff, isPostponed } from '../../lib/fixtureStatus';
 import { matchAnswer } from '../../lib/answerFirst';
 import { decisionNote } from '../../lib/cupDecision';
 import CommonQuestions, { AnswerLead } from '../../components/CommonQuestions';
+
+const FplMatchSection = lazy(() => import('../../components/fpl/FplMatchSection'));
 
 function formatTimestamp(iso: string): string {
   return new Date(iso).toLocaleString('en-GB', {
@@ -51,6 +53,8 @@ export default function MatchPage({ initialData }: { initialData?: MatchPagePred
   // Static generation supplies the UK broadcast rows; the browser fetches them.
   const [broadcasts, setBroadcasts] = useState<FixtureBroadcast[]>(initialData?.broadcasts ?? []);
   const [streamingPartners, setStreamingPartners] = useState<AffiliatePartner[]>([]);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (initialData) return;
@@ -301,6 +305,12 @@ export default function MatchPage({ initialData }: { initialData?: MatchPagePred
         </>
       ) : (
         <p className="text-ink-500 text-sm">No model prediction is available for this fixture.</p>
+      )}
+
+      {/* FPL players for Premier League matches (11 Dec 2026: was a separate
+          page, /fpl/fixture/:id). Client-only: it is live projection data. */}
+      {mounted && match.league_name === 'Premier League' && (
+        <Suspense fallback={null}><FplMatchSection fixtureId={match.fixture_id} /></Suspense>
       )}
 
       <CommonQuestions faqs={answer.faqs} />

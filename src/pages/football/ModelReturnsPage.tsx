@@ -30,6 +30,7 @@ import {
   type BettingReturnRow,
   type PromotedFilter,
 } from '../../lib/bettingApi';
+import PageTabs, { MODEL_TABS } from '../../components/PageTabs';
 
 const EDGES = [0.02, 0.05, 0.1];
 
@@ -165,6 +166,7 @@ export default function ModelReturnsPage() {
           margin counts against the model, as it would against you. Flat stakes of &pound;10.
         </p>
       </header>
+      <PageTabs tabs={MODEL_TABS} label="Model track record" />
 
       <div className="flex flex-wrap gap-4">
         <Toggle

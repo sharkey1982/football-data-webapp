@@ -23,6 +23,7 @@ import {
   type ScorecardRow,
 } from '../../lib/scorecardApi';
 import { friendlyError } from '../../lib/errorMessage';
+import PageTabs, { MODEL_TABS } from '../../components/PageTabs';
 
 const DIVISIONS = [
   { value: 'all', label: 'All' },
@@ -180,6 +181,7 @@ export default function ModelScorecardPage() {
           for how unlikely the forecast said the actual result was &mdash; lower is better. Guessing a third each scores 1.099.
         </p>
       </header>
+      <PageTabs tabs={MODEL_TABS} label="Model track record" />
 
       <div className="flex flex-wrap gap-4">
         <Toggle label="Division" value={division} onChange={setDivision} options={DIVISIONS} />
