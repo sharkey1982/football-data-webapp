@@ -109,7 +109,7 @@ export default function LeagueHeatMapPage() {
     <article className="space-y-5">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to="/football" className="hover:underline">Football</Link> &middot; <Link to="/football/predict" className="hover:underline">Predict</Link>
+          <Link to="/football" className="hover:underline">Football</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">{league.name} Fixture Heat Map</h1>
         <p className="text-ink-700 mt-2 max-w-prose">
@@ -158,7 +158,7 @@ export default function LeagueHeatMapPage() {
             {basis === 'model'
               ? 'Goals come from betting prices where the match is priced, otherwise from our Dixon-Coles model.'
               : 'Goals come from our Dixon-Coles model, built from results.'}{' '}
-            <Link to="/fixtures" className="text-pitch-800 underline underline-offset-2">Every predicted scoreline</Link>
+            <Link to="/football/fixtures" className="text-pitch-800 underline underline-offset-2">Every predicted scoreline</Link>
           </p>
         </>
       )}

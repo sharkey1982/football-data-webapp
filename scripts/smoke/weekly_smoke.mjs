@@ -46,17 +46,17 @@ export const BUDGETS = { lcp_ms: 2500, cls: 0.1, ttfb_ms: 800, fcp_ms: 1800, api
 // and a unit test fails when they differ (src/__tests__/smokeMenuPages.test.ts),
 // so a page added to the menu is smoke-tested from then on.
 const NAMED = [
-  ['home', '/'], ['fixtures', '/fixtures'], ['tv-guide', '/tv-guide'], ['football-hub', '/football'],
+  ['home', '/'], ['fixtures', '/football/fixtures'], ['tv-guide', '/football/tv-guide'], ['football-hub', '/football'],
   ['leagues', '/football/leagues'], ['records', '/football/records'], ['history-pace', '/football/history/pace'],
-  ['model-scorecard', '/football/model-scorecard'], ['local-clubs', '/football/local-clubs'], ['finance', '/finance'],
-  ['fpl-match-projections', '/fpl'], ['fpl-start', '/fpl/start'], ['fpl-gameweek', '/fpl/gameweek'], ['fpl-live', '/fpl/live'], ['fpl-optimal-squad', '/fpl/optimal-squad'],
+  ['model-scorecard', '/football/model-scorecard'], ['local-clubs', '/football/local-clubs'], ['finance', '/football/finance'],
+  ['fpl-match-projections', '/fpl/match-projections'], ['fpl-start', '/fpl'], ['fpl-gameweek', '/fpl/gameweek'], ['fpl-live', '/fpl/live'], ['fpl-optimal-squad', '/fpl/optimal-squad'],
   ['fpl-player-points', '/fpl/player-points'], ['fpl-fixtures', '/fpl/fixtures'],['fpl-line-ups', '/fpl/line-ups'], ['fpl-injuries', '/fpl/injuries'],
   ['nfl-hub', '/nfl'], ['nfl-table', '/nfl/table'], ['nfl-fixtures', '/nfl/fixtures'], ['nfl-player-projections', '/nfl/player-projections'],
   ['tennis-hub', '/tennis'], ['tennis-results', '/tennis/results'], ['tennis-players', '/tennis/players'], ['tennis-grand-slams', '/tennis/grand-slams'],
   ['intl-hub', '/international'], ['intl-fixtures', '/international/fixtures'], ['intl-teams', '/international/teams'],
-  ['table', '/table'], ['team-strength', '/team-strength'], ['projections', '/fixtures'],
+  ['table', '/football/table'], ['team-strength', '/football/team-strength'], ['projections', '/football/fixtures'],
   // Range views (25 Oct 2026): a week's games on the fixtures list and the TV guide.
-  ['fixtures-week', '/fixtures?range=week'], ['tv-guide-week', '/tv-guide?range=week'],
+  ['fixtures-week', '/football/fixtures?range=week'], ['tv-guide-week', '/football/tv-guide?range=week'],
   // My FixtureShark preferences (25 Oct 2026).
   ['my-preferences', '/my'],
   // The Today page (1 Nov 2026).

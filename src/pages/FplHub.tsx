@@ -52,7 +52,7 @@ export default function FplHub() {
   useDocumentHead({
     title: 'Fantasy Premier League: projections, prices and injuries',
     description: 'The coming FPL gameweek: the deadline, the most projected points, price changes, injury news, and every tool to plan your team.',
-    path: '/fpl/start',
+    path: '/fpl',
   });
 
   const navigate = useNavigate();

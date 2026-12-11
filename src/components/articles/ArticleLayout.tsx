@@ -28,7 +28,7 @@ export default function ArticleLayout({ meta, method, next, children }: Props) {
     <article className="space-y-6">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to="/fpl/start" className="hover:underline">FPL</Link> &middot; <Link to={ARTICLES_PATH} className="hover:underline">Articles</Link>
+          <Link to="/fpl" className="hover:underline">FPL</Link> &middot; <Link to={ARTICLES_PATH} className="hover:underline">Articles</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">{meta.title}</h1>
         <p className="font-mono text-xs text-ink-500 mt-2">

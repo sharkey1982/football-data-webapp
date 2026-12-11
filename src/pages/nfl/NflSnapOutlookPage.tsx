@@ -85,7 +85,7 @@ export default function NflSnapOutlookPage() {
     <article className="space-y-6">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to={NFL_HUB_PATH} className="hover:underline">NFL</Link> &middot; <Link to="/nfl/predict" className="hover:underline">Predict</Link>
+          <Link to={NFL_HUB_PATH} className="hover:underline">NFL</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">Snap Outlook</h1>
         <p className="text-ink-700 mt-2 max-w-prose">

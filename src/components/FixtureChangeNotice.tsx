@@ -62,7 +62,7 @@ export function FixtureChangeNotice({ leagueCode = 'E0' }: { leagueCode?: string
     <p className="flex items-center gap-2 text-sm text-ink-700 border-l-2 border-amber-500 pl-3 py-0.5" data-testid="fixture-change-notice">
       <span>
         {`${n} ${league} ${n === 1 ? 'fixture has' : 'fixtures have'} moved in the last week. `}
-        <Link to={`/fixtures/changes?league=${leagueCode}`} className="text-pitch-800 underline underline-offset-2">
+        <Link to={`/football/fixtures/changes?league=${leagueCode}`} className="text-pitch-800 underline underline-offset-2">
           See the changes
         </Link>
       </span>

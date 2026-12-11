@@ -172,7 +172,7 @@ function ClubCardView({ card }: { card: ClubCard }) {
           </table>
           <p className="text-xs text-ink-500">From confirmed results, deductions included, as on the full table.</p>
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            <Link to={`/table?league=${league.leagueId}`} className={HUB_LINK}>Full table</Link>
+            <Link to={`/football/table?league=${league.leagueId}`} className={HUB_LINK}>Full table</Link>
             <Link to={teamPath(team.slug)} className={HUB_LINK}>{team.name} fixtures and results</Link>
             {league.leagueId <= 4 && <Link to={`${teamPath(team.slug)}/finances`} className={HUB_LINK}>Club finances</Link>}
           </div>
@@ -195,7 +195,7 @@ function FollowRow({ card }: { card: ClubCard }) {
       {last && <p className="text-sm text-ink-700">Last: {scoreLine(last)}, {ukDay(last.date)}</p>}
       {league && (
         <p className="text-sm">
-          <Link to={`/table?league=${league.leagueId}`} className={HUB_LINK}>{league.name} table</Link>
+          <Link to={`/football/table?league=${league.leagueId}`} className={HUB_LINK}>{league.name} table</Link>
         </p>
       )}
     </li>

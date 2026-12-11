@@ -157,7 +157,7 @@ function OnToday({ page, title, now, followed }: { page: DayPage; title: string;
       ) : (
         <div className="space-y-3">{slots.map((s) => <SlotBlock key={s.key} slot={s} day={page.day} now={now} />)}</div>
       )}
-      <p className="text-sm"><Link to="/tv-guide" className={TAP_LINK}>The full TV guide</Link></p>
+      <p className="text-sm"><Link to="/football/tv-guide" className={TAP_LINK}>The full TV guide</Link></p>
     </section>
   );
 }
@@ -264,7 +264,7 @@ function FplTodaySection({ fpl, page }: { fpl: Load<FplToday>; page: DayPage }) 
                 Most bought: {moved.inName} (+{count(moved.inCount)}). Most sold: {moved.outName} (&minus;{count(moved.outCount)}).
               </p>
             )}
-            <Link to={live != null ? '/fpl/live' : '/fpl/start'} className={`${TAP_LINK} text-sm`}>{live != null ? `Gameweek ${live} live` : 'FPL this week'} &rarr;</Link>
+            <Link to={live != null ? '/fpl/live' : '/fpl'} className={`${TAP_LINK} text-sm`}>{live != null ? `Gameweek ${live} live` : 'FPL this week'} &rarr;</Link>
           </Card>
           <Card>
             <p className={EYEBROW}>Team news</p>

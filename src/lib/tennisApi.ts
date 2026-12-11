@@ -30,7 +30,7 @@ import {
 import { ukToday } from './ukDate';
 
 export const TENNIS_HUB_PATH = '/tennis';
-export const TENNIS_DISCOVER_PATH = '/tennis/discover';
+export const TENNIS_DISCOVER_PATH = '/tennis';
 export const TENNIS_RESULTS_PATH = '/tennis/results';
 export const TENNIS_PLAYERS_PATH = '/tennis/players';
 export const TENNIS_SEASONS_PATH = '/tennis/seasons';

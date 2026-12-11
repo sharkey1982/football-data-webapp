@@ -51,15 +51,15 @@ afterEach(() => {
 
 describe('header menu (S-04, S-12)', () => {
   it('keeps every menu page linked on every page: the footer lists them all (2 Dec 2026)', () => {
-    const { container } = renderAt('/table');
+    const { container } = renderAt('/football/table');
     const all = container.querySelector('details');
     expect(all).not.toBeNull();
     expect(all!.querySelector('a[href="/fpl/player-points"]')).not.toBeNull();
-    expect(all!.querySelector('a[href="/finance"]')).not.toBeNull();
+    expect(all!.querySelector('a[href="/football/finance"]')).not.toBeNull();
   });
 
   it('the phone menu opens on click and closes on Escape', async () => {
-    renderAt('/table');
+    renderAt('/football/table');
     const user = userEvent.setup();
     const button = screen.getByRole('button', { name: 'Menu' });
     await user.click(button);
@@ -69,17 +69,17 @@ describe('header menu (S-04, S-12)', () => {
   });
 
   it('has a skip link to the main content, first in the page', () => {
-    renderAt('/table');
+    renderAt('/football/table');
     const skip = screen.getByRole('link', { name: 'Skip to content' });
     expect(skip).toHaveAttribute('href', '#main-content');
     expect(document.getElementById('main-content')?.tagName).toBe('MAIN');
   });
 
   it('links the five section hubs in the footer', () => {
-    renderAt('/table');
+    renderAt('/football/table');
     const footer = screen.getByRole('navigation', { name: 'Sections' });
     const hrefs = [...footer.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['/football', '/fpl/start', '/nfl', '/tennis', '/international']);
+    expect(hrefs).toEqual(['/football', '/fpl', '/nfl', '/tennis', '/international']);
   });
 });
 
@@ -151,7 +151,7 @@ describe('prerendered hub bodies (S-04)', () => {
   it('home and the five hubs render a body with the menu and footer links', async () => {
     const { renderStaticRouteHead } = await import('../entry-server');
     const { STATIC_ROUTES } = await import('../lib/routeMeta');
-    for (const path of ['/', '/football', '/fpl/start', '/nfl', '/tennis', '/international']) {
+    for (const path of ['/', '/football', '/fpl', '/nfl', '/tennis', '/international']) {
       const meta = STATIC_ROUTES.find((m) => m.path === path)!;
       const { html } = renderStaticRouteHead(meta);
       expect(html, path).toContain('<main');
@@ -163,7 +163,7 @@ describe('prerendered hub bodies (S-04)', () => {
   it('other static routes stay head-only', async () => {
     const { renderStaticRouteHead } = await import('../entry-server');
     const { STATIC_ROUTES } = await import('../lib/routeMeta');
-    const meta = STATIC_ROUTES.find((m) => m.path === '/table')!;
+    const meta = STATIC_ROUTES.find((m) => m.path === '/football/table')!;
     expect(renderStaticRouteHead(meta).html).toBe('');
   });
 });

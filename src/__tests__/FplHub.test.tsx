@@ -94,9 +94,9 @@ describe('FPL home page', () => {
   it('remembers the FPL ID entered for Rate My Team', async () => {
     localStorage.removeItem('fixtureshark.fplId');
     render(
-      <MemoryRouter initialEntries={['/fpl/start']}>
+      <MemoryRouter initialEntries={['/fpl']}>
         <Routes>
-          <Route path="/fpl/start" element={<FplHub />} />
+          <Route path="/fpl" element={<FplHub />} />
           <Route path="*" element={<Where />} />
         </Routes>
       </MemoryRouter>
@@ -110,9 +110,9 @@ describe('FPL home page', () => {
 
   it('sends an FPL ID to Rate My Team', async () => {
     render(
-      <MemoryRouter initialEntries={['/fpl/start']}>
+      <MemoryRouter initialEntries={['/fpl']}>
         <Routes>
-          <Route path="/fpl/start" element={<FplHub />} />
+          <Route path="/fpl" element={<FplHub />} />
           <Route path="*" element={<Where />} />
         </Routes>
       </MemoryRouter>
@@ -133,7 +133,7 @@ describe('FPL home page', () => {
     const row = screen.getByTestId('popular-tools');
     const links = within(row).getAllByRole('link');
     expect(links[0]).toHaveAttribute('href', '/fpl/rate-my-team');
-    expect(within(row).getByRole('link', { name: /League Table/ })).toHaveAttribute('href', '/table');
+    expect(within(row).getByRole('link', { name: /League Table/ })).toHaveAttribute('href', '/football/table');
     expect(await screen.findByRole('heading', { name: 'Gameweek 8' })).toBeInTheDocument();
     expect(screen.queryByTestId('hub-gw-toggle')).not.toBeInTheDocument();
   });

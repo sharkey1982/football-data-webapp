@@ -39,11 +39,11 @@ const disallows = R.googlebotDisallows(robots);
 
 // One representative URL per family the policy marks A (index + sitemap).
 const INDEXABLE = [
-  '/', '/football', '/fixtures', '/tv-guide', '/finance', '/finance/compare',
+  '/', '/football', '/football/fixtures', '/football/tv-guide', '/football/finance', '/football/finance/compare',
   '/football/matches/arsenal-v-chelsea-2026-10-18', '/football/teams/arsenal', '/football/teams/hull/2024-25',
   '/football/teams/arsenal/finances', '/football/leagues/premier-league', '/football/leagues/premier-league/1992-93',
   '/football/records/premier-league', '/football/history/trends/premier-league',
-  '/fpl', '/fpl/players/bukayo-saka', '/fpl/team-of-the-week/gw5',
+  '/fpl/match-projections', '/fpl/players/bukayo-saka', '/fpl/team-of-the-week/gw5',
   '/nfl', '/nfl/seasons/2025', '/nfl/teams/buffalo-bills', '/nfl/games/2026_02_sea_ari',
   '/tennis/players/atp/sinner-j', '/tennis/seasons/wta/2024', '/tennis/tournaments/atp/wimbledon',
   '/tennis/tournaments/wta/wimbledon/2025', '/tennis/head-to-head/atp/alcaraz-c/sinner-j',
@@ -54,12 +54,12 @@ describe('URL shape', () => {
   it('accepts the canonical form and names every variant', () => {
     expect(R.urlShapeProblems('https://fixtureshark.com/football/teams/arsenal')).toEqual([]);
     expect(R.urlShapeProblems('https://fixtureshark.com/')).toEqual([]);
-    expect(R.urlShapeProblems('http://fixtureshark.com/fixtures')).toContain('not https');
-    expect(R.urlShapeProblems('https://www.fixtureshark.com/fixtures')).toContain('host is www.fixtureshark.com');
+    expect(R.urlShapeProblems('http://fixtureshark.com/football/fixtures')).toContain('not https');
+    expect(R.urlShapeProblems('https://www.fixtureshark.com/football/fixtures')).toContain('host is www.fixtureshark.com');
     expect(R.urlShapeProblems('https://fixtureshark.com/football/teams/tottenham/finances/')).toContain('trailing slash');
     expect(R.urlShapeProblems('https://fixtureshark.com/Football')).toContain('upper-case path');
-    expect(R.urlShapeProblems('https://fixtureshark.com/table?league=1')).toContain('has a query string');
-    expect(R.urlShapeProblems('https://fixtureshark.com/fixtures.html')).toContain('ends .html');
+    expect(R.urlShapeProblems('https://fixtureshark.com/football/table?league=1')).toContain('has a query string');
+    expect(R.urlShapeProblems('https://fixtureshark.com/football/fixtures.html')).toContain('ends .html');
   });
 
   it('every static route registered for the sitemap has a clean canonical shape', () => {
@@ -96,7 +96,7 @@ describe('page head rules', () => {
     `<html><head><title>T</title>${extra}<link rel="canonical" href="${canonical}" /></head><body></body></html>`;
 
   it('passes a self-canonical page and flags the failure modes', () => {
-    const loc = 'https://fixtureshark.com/fixtures';
+    const loc = 'https://fixtureshark.com/football/fixtures';
     expect(R.pageProblems(loc, page(loc))).toEqual([]);
     expect(R.pageProblems(loc, null)[0]).toMatch(/no generated file/);
     expect(R.pageProblems(loc, page(`${loc}/`))[0]).toMatch(/canonical is/);

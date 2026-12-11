@@ -244,10 +244,10 @@ export default function CountryInsightsPage() {
         <Link to="/football/leagues-compared" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           League Insights
         </Link>
-        <Link to="/table" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/table" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           League tables
         </Link>
-        <Link to="/results-data" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/results-data" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           The full match archive
         </Link>
       </nav>

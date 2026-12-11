@@ -208,9 +208,9 @@ describe('tennis pages', () => {
     expect(day).not.toHaveTextContent('Australian Open');
   });
 
-  it('the tennis stage page and menu come from the journey config', () => {
-    render(<MemoryRouter initialEntries={['/tennis/discover']}><Routes><Route path="/tennis/:stage" element={<StagePage themeKey="tennis" />} /></Routes></MemoryRouter>);
-    for (const link of THEMES.tennis.stages[0].links) expect(screen.getByRole('link', { name: new RegExp(link.label) })).toBeInTheDocument();
+  it('the old tennis stage page goes to the tennis home; the menu comes from the journey config', () => {
+    render(<MemoryRouter initialEntries={['/tennis/discover']}><Routes><Route path="/tennis/:stage" element={<StagePage themeKey="tennis" />} /><Route path="/tennis" element={<p>tennis home</p>} /></Routes></MemoryRouter>);
+    expect(screen.getByText('tennis home')).toBeInTheDocument();
     expect(menuOrder()).toEqual(expect.arrayContaining(['/tennis/results', '/tennis/players', '/tennis/seasons']));
   });
 });

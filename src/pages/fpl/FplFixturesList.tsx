@@ -42,5 +42,5 @@ export default function FplFixturesList() {
       </div>
     );
   }
-  return <GameweekPage currentWeek={matchweek} canonicalPath="/fpl" />;
+  return <GameweekPage currentWeek={matchweek} canonicalPath="/fpl/match-projections" />;
 }

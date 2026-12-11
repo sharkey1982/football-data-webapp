@@ -83,9 +83,9 @@ describe('tool pages: server summaries', () => {
     expect(result.sheet.lead).toBe(
       'As of 1 November 2026, the model’s ratings (fitted 30 October 2026) give Arsenal the strongest attack in the Premier League, 1.65 expected goals a game against an average side, and Arsenal the tightest defence, 0.67 conceded. The season simulation has Arsenal finishing highest, on 82 points on average (average position 1.4).'
     );
-    const page = renderSummaryPage('/team-strength', result);
+    const page = renderSummaryPage('/football/team-strength', result);
     expect(page.title).toBe('Team strength ratings | FixtureShark');
-    expect(page.canonical).toBe('https://fixtureshark.com/team-strength');
+    expect(page.canonical).toBe('https://fixtureshark.com/football/team-strength');
     expect(page.html).toContain('<h1');
     expect(page.html).toContain('As of 1 November 2026');
     expect(page.html).toContain('href="/football/teams/chelsea"');
@@ -103,7 +103,7 @@ describe('tool pages: server summaries', () => {
     expect(result.sheet.lead).toBe(
       'As of 1 November 2026, gameweek 9 has 2 Premier League fixtures, from Sat 7 Nov to Sun 8 Nov; Saka X (Arsenal) has the highest projected Fantasy Premier League score, 7.2 points in Everton v Arsenal.'
     );
-    const page = renderSummaryPage('/fpl', result);
+    const page = renderSummaryPage('/fpl/match-projections', result);
     expect(page.html).toContain('href="/football/matches/chelsea-v-spurs-2026-11-07"');
     expect(page.html).toContain('1.6–1.2');
     expect(page.html).toContain('href="/fpl/players/saka"');
@@ -133,7 +133,7 @@ describe('tool pages: server summaries', () => {
   });
 
   it('/preview: the next gameweek and every club', () => {
-    const page = renderSummaryPage('/preview', previewSheet({ today: TODAY, fixtures, teams })!);
+    const page = renderSummaryPage('/football/head-to-head', previewSheet({ today: TODAY, fixtures, teams })!);
     expect(page.html).toContain('As of 1 November 2026, the next Premier League fixtures are gameweek 9’s 2 matches, starting with Chelsea v Spurs on Sat 7 Nov');
     expect(page.html).toContain('href="/football/teams/everton"');
     expect(page.title).toContain('Head to Heads');
@@ -178,7 +178,7 @@ describe('pages rendered with their real component', () => {
     expect(page.html).toContain('Arsenal v Chelsea');
     expect(page.html).toContain('href="/football/matches/f-50"');
     expect(page.html).toContain('Sky Sports');
-    expect(page.canonical).toBe('https://fixtureshark.com/tv-guide');
+    expect(page.canonical).toBe('https://fixtureshark.com/football/tv-guide');
     expect((ld(page, 'ItemList')!.itemListElement as unknown[]).length).toBe(2);
   });
 

@@ -34,7 +34,7 @@ export default function FinanceIndexPage({ initialData }: { initialData?: Financ
   useDocumentHead({
     title: 'The Boardroom: club finances from statutory accounts',
     description: 'Football club finances from statutory accounts (Companies House filings and clubs\u2019 audited reports): revenue, profit and loss, cash, borrowings and net assets, with every figure traceable to its source.',
-    path: '/finance',
+    path: '/football/finance',
   });
 
   return (
@@ -42,8 +42,8 @@ export default function FinanceIndexPage({ initialData }: { initialData?: Financ
       <header className="space-y-2">
         <p className="font-mono text-xs text-amber-700 uppercase tracking-widest">Statutory accounts</p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900">The Boardroom</h1>
-        <p><Link to="/finance/compare" className="text-pitch-800 underline underline-offset-2">Compare Club Finances &rarr;</Link></p>
-        <p><Link to="/finance/promotion-relegation" className="text-pitch-800 underline underline-offset-2">Promotion and relegation: the money &rarr;</Link></p>
+        <p><Link to="/football/finance/compare" className="text-pitch-800 underline underline-offset-2">Compare Club Finances &rarr;</Link></p>
+        <p><Link to="/football/finance/promotion-relegation" className="text-pitch-800 underline underline-offset-2">Promotion and relegation: the money &rarr;</Link></p>
         <p className="text-ink-700 max-w-prose">
           What clubs earn, spend, owe and hold &mdash; taken from the accounts they file by law (at Companies House for English
           clubs; audited annual reports for clubs abroad), with every figure traceable to the filing it came from and shown in the

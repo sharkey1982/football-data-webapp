@@ -92,7 +92,7 @@ export default function GameweekReportPage({ initialData }: { initialData?: Game
     <article className="space-y-8">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to="/fpl/start" className="hover:underline">FPL</Link> &middot;{' '}
+          <Link to="/fpl" className="hover:underline">FPL</Link> &middot;{' '}
           <Link to={GAMEWEEK_HUB_PATH} className="hover:underline">Gameweek log</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">
@@ -114,7 +114,7 @@ export default function GameweekReportPage({ initialData }: { initialData?: Game
         <p className="text-ink-500">Where next:</p>
         <ul className="mt-1 space-y-1">
           <li><Link to={GAMEWEEK_HUB_PATH} className={LINK}>All previews and reflections</Link></li>
-          <li><Link to="/fpl" className={LINK}>Match projections for the next gameweeks</Link></li>
+          <li><Link to="/fpl/match-projections" className={LINK}>Match projections for the next gameweeks</Link></li>
           <li><Link to="/fpl/live" className={LINK}>FPL Live: your team&rsquo;s score as it happens</Link></li>
           <li><Link to="/fpl/articles" className={LINK}>FPL articles</Link></li>
         </ul>

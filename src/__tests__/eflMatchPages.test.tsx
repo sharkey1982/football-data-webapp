@@ -82,7 +82,7 @@ describe('match URLs with no generated page', () => {
 
 describe('hub link lists in server HTML', () => {
   it('/fixtures and /fpl/player-points render every link they are given', () => {
-    for (const path of ['/fixtures', '/fpl/player-points']) {
+    for (const path of ['/football/fixtures', '/fpl/player-points']) {
       const meta = STATIC_ROUTES.find((r) => r.path === path)!;
       const page = renderStaticRouteHead({
         ...meta,
@@ -95,6 +95,6 @@ describe('hub link lists in server HTML', () => {
   });
 
   it('without a list the page stays head-only', () => {
-    expect(renderStaticRouteHead(STATIC_ROUTES.find((r) => r.path === '/fixtures')!).html).toBe('');
+    expect(renderStaticRouteHead(STATIC_ROUTES.find((r) => r.path === '/football/fixtures')!).html).toBe('');
   });
 });

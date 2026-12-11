@@ -199,7 +199,7 @@ export default function MarketEfficiencyPage() {
         <Link to="/football/leagues-compared" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           How the divisions compare
         </Link>
-        <Link to="/football/discover" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           More to discover
         </Link>
       </nav>

@@ -14,8 +14,8 @@ describe('smoke test page list', () => {
 
   it('the smoke script tests /fpl/start, /nfl/table and labels /fpl as Match Projections', () => {
     const src = readFileSync(`${process.cwd()}/scripts/smoke/weekly_smoke.mjs`, 'utf8');
-    expect(src).toContain("['fpl-match-projections', '/fpl']");
-    expect(src).toContain("['fpl-start', '/fpl/start']");
+    expect(src).toContain("['fpl-match-projections', '/fpl/match-projections']");
+    expect(src).toContain("['fpl-start', '/fpl']");
     expect(src).toContain("['nfl-table', '/nfl/table']");
     expect(src).not.toContain("'/nfl/standings'");
     expect(src).toContain("readFileSync(new URL('./menu-pages.json', import.meta.url)");

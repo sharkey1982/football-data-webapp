@@ -5,12 +5,12 @@ import { menuIndex, menuOrder } from '../lib/journey';
 describe('trivia follows the header menu', () => {
   const order = menuOrder();
   it('reads the menu in order: Football first, then Fantasy', () => {
-    expect(order[0]).toBe('/fixtures');
-    expect(order.indexOf('/team-strength')).toBeLessThan(order.indexOf('/fpl/player-scout'));
+    expect(order[0]).toBe('/football/fixtures');
+    expect(order.indexOf('/football/team-strength')).toBeLessThan(order.indexOf('/fpl/player-scout'));
   });
   it('places a path exactly, via an alias, under its parent page, or last if unknown', () => {
-    expect(menuIndex('/table')).toBe(order.indexOf('/table'));
-    expect(menuIndex('/football/matches/arsenal-v-spurs')).toBe(order.indexOf('/fixtures'));
+    expect(menuIndex('/football/table')).toBe(order.indexOf('/football/table'));
+    expect(menuIndex('/football/matches/arsenal-v-spurs')).toBe(order.indexOf('/football/fixtures'));
     expect(menuIndex('/fpl/team-of-the-week/gw5')).toBe(order.indexOf('/fpl/team-of-the-week'));
     expect(menuIndex('/not-a-page')).toBe(Number.MAX_SAFE_INTEGER);
   });

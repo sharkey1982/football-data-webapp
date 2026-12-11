@@ -75,7 +75,7 @@ describe('MatchPreview result banner', () => {
     mockedApi.getMatchResult.mockResolvedValue(playedMatch);
 
     render(
-      <MemoryRouter initialEntries={['/preview?league=1&home=10&away=20&season=13']}>
+      <MemoryRouter initialEntries={['/football/head-to-head?league=1&home=10&away=20&season=13']}>
         <MatchPreview />
       </MemoryRouter>
     );
@@ -103,7 +103,7 @@ describe('MatchPreview result banner', () => {
     mockedApi.getMatchResult.mockClear();
 
     render(
-      <MemoryRouter initialEntries={['/preview?league=1&home=10&away=20']}>
+      <MemoryRouter initialEntries={['/football/head-to-head?league=1&home=10&away=20']}>
         <MatchPreview />
       </MemoryRouter>
     );

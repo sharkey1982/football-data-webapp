@@ -40,7 +40,7 @@ import {
 export let INTL_HUB_PATH = '/international';
 /** '/international' or '/international/women': the base of every path below. */
 export let INTL_BASE = '/international';
-export let INTL_DISCOVER_PATH = '/international/discover';
+export let INTL_DISCOVER_PATH = '/international';
 export let INTL_FIXTURES_PATH = '/international/fixtures';
 export let INTL_TEAMS_PATH = '/international/teams';
 export let INTL_TOURNAMENTS_PATH = '/international/tournaments';
@@ -54,7 +54,7 @@ export function setIntlGender(g: IntlGender): void {
   setGenderStats(g);
   INTL_BASE = g === 'women' ? '/international/women' : '/international';
   INTL_HUB_PATH = INTL_BASE;
-  INTL_DISCOVER_PATH = g === 'women' ? INTL_BASE : '/international/discover';
+  INTL_DISCOVER_PATH = g === 'women' ? INTL_BASE : '/international';
   INTL_FIXTURES_PATH = `${INTL_BASE}/fixtures`;
   INTL_TEAMS_PATH = `${INTL_BASE}/teams`;
   INTL_TOURNAMENTS_PATH = `${INTL_BASE}/tournaments`;

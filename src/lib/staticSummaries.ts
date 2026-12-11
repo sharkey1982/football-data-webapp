@@ -110,7 +110,7 @@ export function itemList(items: { name: string; path: string }[], siteUrl: strin
 
 export type SheetResult = { sheet: FactSheet; items: { name: string; path: string }[] };
 
-// ---- Team Strength (/team-strength) -----------------------------------------
+// ---- Team Strength (/football/team-strength) -----------------------------------------
 
 export type TeamStrengthInput = {
   today: string;
@@ -192,7 +192,7 @@ export function teamStrengthSheet(input: TeamStrengthInput): SheetResult | null 
           },
         },
       ],
-      related: [{ to: '/table', label: 'League table' }, { to: '/fixtures', label: 'Fixtures' }, { to: '/football/model-accuracy', label: 'Model accuracy' }],
+      related: [{ to: '/football/table', label: 'League table' }, { to: '/football/fixtures', label: 'Fixtures' }, { to: '/football/model-accuracy', label: 'Model accuracy' }],
     },
     items: rows.filter((r) => r.slug).map((r) => ({ name: r.name, path: teamPath(r.slug!) })),
   };
@@ -337,7 +337,7 @@ export function lineupsSheet(input: GameweekInput): SheetResult | null {
           rows: s.xi.map((w) => [playerCell(w.p), POS_SHORT[w.p.element_type ?? 0] ?? '–', `${Math.round((w.start ?? 0) * 100)}%`]),
         },
       })),
-      related: [{ to: '/fpl/minutes', label: 'Minutes outlook' }, { to: '/fpl/injuries', label: 'Physio Room' }, { to: '/fpl', label: 'Match projections' }],
+      related: [{ to: '/fpl/minutes', label: 'Minutes outlook' }, { to: '/fpl/injuries', label: 'Physio Room' }, { to: '/fpl/match-projections', label: 'Match projections' }],
     },
     items: [],
   };
@@ -365,13 +365,13 @@ export function fplLiveSheet(input: Omit<GameweekInput, 'players' | 'projections
           links: gwf.filter((f) => f.slug).map((f) => ({ to: matchPath(f.slug!), label: fixtureName(input.teams, f), note: `${formatMatchDate(f.kickoff_date)}${hasKickedOff(f.status) ? ' · kicked off' : ''}` })),
         },
       ],
-      related: [{ to: '/fpl', label: 'Match projections' }, { to: '/fpl/team-of-the-week', label: 'Team of the week' }, { to: '/fpl/rate-my-team', label: 'Rate my team' }],
+      related: [{ to: '/fpl/match-projections', label: 'Match projections' }, { to: '/fpl/team-of-the-week', label: 'Team of the week' }, { to: '/fpl/rate-my-team', label: 'Rate my team' }],
     },
     items: [],
   };
 }
 
-// ---- Head to Heads (/preview) ---------------------------------------------------
+// ---- Head to Heads (/football/head-to-head) ---------------------------------------------------
 
 export function previewSheet(input: { today: string; fixtures: SummaryFixture[]; teams: Map<number, SummaryTeam> }): SheetResult | null {
   const upcoming = input.fixtures
@@ -400,7 +400,7 @@ export function previewSheet(input: { today: string; fixtures: SummaryFixture[];
           : []),
         { heading: 'Premier League clubs', links: clubs.map((t) => ({ to: teamPath(t.slug!), label: t.display_name })) },
       ],
-      related: [{ to: '/fixtures', label: 'All fixtures' }, { to: '/team-strength', label: 'Team strength' }],
+      related: [{ to: '/football/fixtures', label: 'All fixtures' }, { to: '/football/team-strength', label: 'Team strength' }],
     },
     items: next.filter((f) => f.slug).map((f) => ({ name: fixtureName(input.teams, f), path: matchPath(f.slug!) })),
   };

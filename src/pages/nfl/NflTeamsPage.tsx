@@ -28,7 +28,7 @@ export default function NflTeamsPage({ initialData }: { initialData?: NflStandin
     <article className="space-y-6">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to={NFL_HUB_PATH} className="hover:underline">NFL</Link> &middot; <Link to="/nfl/discover" className="hover:underline">Discover</Link>
+          <Link to={NFL_HUB_PATH} className="hover:underline">NFL</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">Your Team</h1>
         <p className="text-ink-700 mt-2 max-w-prose">Pick a team for its season so far, its games and where to watch them, every season since 2002 and its fantasy leaders.</p>

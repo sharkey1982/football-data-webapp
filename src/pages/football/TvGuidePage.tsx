@@ -53,7 +53,7 @@ export default function TvGuidePage({ initialData }: { initialData?: { fixtures:
         title: 'Football on TV \u2014 UK Watch Guide',
         description:
           'Which football you can watch live in the UK and how: free, subscription or pay-per-view, for the Premier League, Championship, Champions League, Scottish Premiership and more.',
-        path: '/tv-guide',
+        path: '/football/tv-guide',
       }}
     />
   );

@@ -249,7 +249,7 @@ export default function GameweekBrowser() {
     title: 'Fixtures, results and predictions',
     description:
       'Every football fixture and result by division or team, with the predicted score, win chances, over 2.5 and both teams to score for every upcoming match.',
-    path: '/fixtures',
+    path: '/football/fixtures',
   });
 
   const navigate = useNavigate();
@@ -815,7 +815,7 @@ export default function GameweekBrowser() {
   }, [viewMode, teamId, seasonId]);
 
   function exploreFixture(f: FixtureWithNames) {
-    navigate(`/preview?league=${f.league_id}&home=${f.home_team_id}&away=${f.away_team_id}&season=${f.season_id}`);
+    navigate(`/football/head-to-head?league=${f.league_id}&home=${f.home_team_id}&away=${f.away_team_id}&season=${f.season_id}`);
   }
 
   function selectTeam(t: TeamOption) {
@@ -864,7 +864,7 @@ export default function GameweekBrowser() {
           win chance, then over 2.5 goals and both teams to score, all from the same model.{' '}
           <Link to="/football/model-accuracy" className="text-pitch-800 underline underline-offset-2">How accurate have these been?</Link>{' '}
           &middot;{' '}
-          <Link to="/fixtures/changes" className="text-pitch-800 underline underline-offset-2">Fixture changes</Link>
+          <Link to="/football/fixtures/changes" className="text-pitch-800 underline underline-offset-2">Fixture changes</Link>
         </p>
       </div>
 

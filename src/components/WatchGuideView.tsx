@@ -1,7 +1,7 @@
 // ============================================================================
 // src/components/WatchGuideView.tsx
 //
-// The TV Guide layout, shared by Football (/tv-guide) and NFL
+// The TV Guide layout, shared by Football (/football/tv-guide) and NFL
 // (/nfl/tv-guide) so the two cannot drift apart (Chris, 4 Oct 2026: keep
 // page layouts consistent across sports). Each page only loads its fixtures
 // in the WatchGuideFixture shape and passes the words; everything else --

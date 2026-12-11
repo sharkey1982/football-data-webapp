@@ -35,7 +35,7 @@ export default function FixtureChangesPage() {
   useDocumentHead({
     title: 'Fixture changes: kick-off moves in the last 30 days',
     description: 'Every fixture whose kick-off date or time has changed in the last 30 days: TV picks, postponements and rearrangements, from where it was to where it is now.',
-    path: '/fixtures/changes',
+    path: '/football/fixtures/changes',
   });
 
   const upcoming = (data ?? []).filter((c) => !hasKickedOff(c.status));
@@ -78,7 +78,7 @@ export default function FixtureChangesPage() {
     <article className="space-y-6">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to="/fixtures" className="hover:underline">Fixtures</Link>
+          <Link to="/football/fixtures" className="hover:underline">Fixtures</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">Fixture changes</h1>
         <p className="text-sm text-ink-700 mt-1 max-w-prose">

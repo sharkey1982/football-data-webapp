@@ -84,7 +84,7 @@ describe('AskFixtureSharkPage', () => {
     expect(screen.getByText(/AI answer from FixtureShark data/)).toBeInTheDocument();
     expect(screen.getByText(/Partly answered/)).toBeInTheDocument();
     const link = screen.getByRole('link', { name: /best combination search/ });
-    expect(link).toHaveAttribute('href', '/fpl');
+    expect(link).toHaveAttribute('href', '/fpl/match-projections');
     expect(screen.getByText('2 asked · 0 marked · $0.0482 in total')).toBeInTheDocument();
   });
 
@@ -94,7 +94,7 @@ describe('AskFixtureSharkPage', () => {
     expect(screen.getByText('Arsenal, average FDR 1.82.')).toBeInTheDocument();
     const sources = screen.getByText('Sources').parentElement!;
     expect(within(sources).getAllByRole('listitem')).toHaveLength(1); // find_entity and submit_answer are not sources
-    expect(within(sources).getByRole('link')).toHaveAttribute('href', '/fixtures');
+    expect(within(sources).getByRole('link')).toHaveAttribute('href', '/football/fixtures');
 
     await userEvent.click(screen.getByRole('radio', { name: 'Yes' }));
     await userEvent.click(screen.getByRole('radio', { name: '4' }));

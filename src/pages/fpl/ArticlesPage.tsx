@@ -19,7 +19,7 @@ export default function ArticlesPage() {
     <article className="space-y-6">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to="/fpl/start" className="hover:underline">FPL</Link> &middot; <Link to="/fpl/start/discover" className="hover:underline">Discover</Link>
+          <Link to="/fpl" className="hover:underline">FPL</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">Articles</h1>
         <p className="text-ink-700 mt-2 max-w-prose">Questions FPL managers keep asking, answered from the data.</p>

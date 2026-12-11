@@ -161,10 +161,127 @@
   status = 301
   force = true
 
+# Tidier addresses (11 Dec 2026 site tidy): football pages under /football,
+# the FPL home at /fpl (Match Projections moved to /fpl/match-projections), and
+# the retired Discover/Predict list pages sent to their section home.
+[[redirects]]
+  from = "/fixtures"
+  to = "/football/fixtures"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/fixtures/changes"
+  to = "/football/fixtures/changes"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/table"
+  to = "/football/table"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/teams"
+  to = "/football/teams"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tv-guide"
+  to = "/football/tv-guide"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/team-strength"
+  to = "/football/team-strength"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/preview"
+  to = "/football/head-to-head"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/results-data"
+  to = "/football/results-data"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/finance"
+  to = "/football/finance"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/finance/*"
+  to = "/football/finance/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/fpl/start"
+  to = "/fpl"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/fpl/start/*"
+  to = "/fpl"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/football/discover"
+  to = "/football"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/football/predict"
+  to = "/football"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/nfl/discover"
+  to = "/nfl"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/nfl/predict"
+  to = "/nfl"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tennis/discover"
+  to = "/tennis"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tennis/predict"
+  to = "/tennis"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/international/discover"
+  to = "/international"
+  status = 301
+  force = true
+
 # Merged pages (11 Dec 2026, site tidy after the redesign)
 [[redirects]]
   from = "/football/projections"
-  to = "/fixtures"
+  to = "/football/fixtures"
   status = 301
   force = true
 

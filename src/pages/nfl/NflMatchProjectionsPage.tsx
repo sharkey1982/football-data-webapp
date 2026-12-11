@@ -45,7 +45,7 @@ const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n 
 function Breadcrumb() {
   return (
     <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-      <Link to={NFL_HUB_PATH} className="hover:underline">NFL</Link> &middot; <Link to="/nfl/predict" className="hover:underline">Predict</Link>
+      <Link to={NFL_HUB_PATH} className="hover:underline">NFL</Link>
     </p>
   );
 }

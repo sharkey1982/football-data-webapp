@@ -366,9 +366,9 @@ async function main() {
       for (const s of site.sitemap) entries.push(urlEntry(s.path, s.lastmod));
       counts.finance = site.sitemap.length;
       const latest = site.sitemap.map((s) => s.lastmod).filter(Boolean).sort().pop() ?? null;
-      if (!staticPaths.includes('/finance')) entries.push(urlEntry('/finance', latest));
-      if (!staticPaths.includes('/finance/compare')) entries.push(urlEntry('/finance/compare', latest));
-      if (!staticPaths.includes('/finance/promotion-relegation')) entries.push(urlEntry('/finance/promotion-relegation', latest));
+      if (!staticPaths.includes('/football/finance')) entries.push(urlEntry('/football/finance', latest));
+      if (!staticPaths.includes('/football/finance/compare')) entries.push(urlEntry('/football/finance/compare', latest));
+      if (!staticPaths.includes('/football/finance/promotion-relegation')) entries.push(urlEntry('/football/finance/promotion-relegation', latest));
     } catch (err) {
       console.error('Sitemap: finance pages skipped --', err?.message ?? err);
     }

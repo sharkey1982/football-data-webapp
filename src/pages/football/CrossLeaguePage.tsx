@@ -195,13 +195,13 @@ export default function CrossLeaguePage() {
       </section>
 
       <nav aria-label="Related pages" className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
-        <Link to="/football/discover" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           More to discover
         </Link>
-        <Link to="/table" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/table" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           League tables
         </Link>
-        <Link to="/results-data" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/results-data" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           The full match archive
         </Link>
       </nav>

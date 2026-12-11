@@ -1,5 +1,5 @@
 import BetaChip from './BetaChip';
-import { THEMES, stagePath, type JourneyLink, type ThemeKey } from '../lib/journey';
+import { THEMES, HUB_GROUPS, hubGroups, type JourneyLink, type ThemeKey } from '../lib/journey';
 import { trackPageView } from '../lib/analytics';
 import { CookieConsent } from './CookieConsent';
 import { FOOTER_COVERAGE } from '../lib/dataCoverage';
@@ -257,12 +257,12 @@ export default function AppLayout() {
   // Remembered in state (React's "adjust state while rendering" pattern):
   // a ref written during render is unsafe under concurrent rendering.
   const [lastFixturesSearch, setLastFixturesSearch] = useState('');
-  const onFixturesRoute = location.pathname === '/fixtures';
+  const onFixturesRoute = location.pathname === '/football/fixtures';
   if (onFixturesRoute && lastFixturesSearch !== location.search) {
     setLastFixturesSearch(location.search);
   }
 
-  const fixturesTo: To = { pathname: '/fixtures', search: onFixturesRoute ? location.search : lastFixturesSearch };
+  const fixturesTo: To = { pathname: '/football/fixtures', search: onFixturesRoute ? location.search : lastFixturesSearch };
 
   // The phone menu: closes on navigation and on Escape.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -320,15 +320,18 @@ export default function AppLayout() {
         const hub = key === 'international' && womenSide ? '/international/women' : theme.hubPath;
         return { to: hub, label: 'Overview', exact: true, matchPrefix: hub };
       })()],
+      // Club and FPL use their home page's groups (This week, Teams &
+      // tables...), so the menu and the section home list pages the same way
+      // (11 Dec 2026 site tidy); the other sections keep Discover/Predict.
       sections: [
-        ...theme.stages.map((stage) => ({
+        ...(HUB_GROUPS[key] ? hubGroups(key).map((g) => ({ title: g.name, links: g.links })) : theme.stages).map((stage) => ({
           label: stage.title,
-          to: key === 'international' && womenSide ? '/international/women' : stagePath(theme, stage),
+          to: key === 'international' && womenSide ? '/international/women' : theme.hubPath,
           items: stage.links.map(sideLink(key)).map((link) => ({
             // Fixtures keeps its remembered search string, so returning
             // to it from elsewhere preserves the division/season you had
             // selected rather than resetting.
-            to: link.to === '/fixtures' ? fixturesTo : link.to,
+            to: link.to === '/football/fixtures' ? fixturesTo : link.to,
             label: link.label,
             matchPrefix: link.matchPrefix ?? link.to,
             exact: link.exact,
@@ -440,14 +443,14 @@ export default function AppLayout() {
   // silently evaluated to "no theme matched" and quietly removed the
   // back link from every page, with nothing failing loudly.
   const onFootballPage = location.pathname !== '/football' && groupItems(footballGroup).some((item) => isItemActive(location.pathname, item));
-  const onFantasyPage = location.pathname !== '/fpl/start' && groupItems(fantasyGroup).some((item) => isItemActive(location.pathname, item));
+  const onFantasyPage = location.pathname !== '/fpl' && groupItems(fantasyGroup).some((item) => isItemActive(location.pathname, item));
   const onNflPage = location.pathname !== '/nfl' && (location.pathname.startsWith('/nfl/') || groupItems(nflGroup).some((item) => isItemActive(location.pathname, item)));
   const onTennisPage = location.pathname !== '/tennis' && location.pathname.startsWith('/tennis/');
   const onIntlPage = location.pathname !== '/international' && location.pathname.startsWith('/international/');
   const backToHub = onFootballPage
     ? { to: '/football', label: 'Football', group: footballGroup }
     : onFantasyPage
-      ? { to: '/fpl/start', label: 'Fantasy Premier League', group: fantasyGroup }
+      ? { to: '/fpl', label: 'Fantasy Premier League', group: fantasyGroup }
       : onNflPage
         ? { to: '/nfl', label: 'NFL', group: nflGroup }
         : onTennisPage
@@ -475,7 +478,7 @@ export default function AppLayout() {
   const path = location.pathname;
   const sectionKey: ThemeKey | null =
     path === '/football' || path.startsWith('/football/') || onFootballPage ? 'football'
-      : path === '/fpl/start' || path.startsWith('/fpl/') || path === '/fpl' || onFantasyPage ? 'fpl'
+      : path === '/fpl' || path.startsWith('/fpl/') || onFantasyPage ? 'fpl'
         : path === '/nfl' || path.startsWith('/nfl/') ? 'nfl'
           : path === '/tennis' || path.startsWith('/tennis/') ? 'tennis'
             : path === '/international' || path.startsWith('/international/') ? 'international'

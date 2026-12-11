@@ -67,7 +67,7 @@ describe('Club home page', () => {
     render(<MemoryRouter><FootballHub /></MemoryRouter>);
     expect(screen.getByRole('heading', { name: 'All club pages' })).toBeInTheDocument();
     for (const g of ['This week', 'Teams & tables', 'History', 'Insights & model']) expect(screen.getByRole('heading', { level: 3, name: g })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'League Table' })).toHaveAttribute('href', '/table');
+    expect(screen.getByRole('link', { name: 'League Table' })).toHaveAttribute('href', '/football/table');
     expect(screen.queryByRole('link', { name: /^Discover/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Beat the Shark/ })).toBeInTheDocument();
   });

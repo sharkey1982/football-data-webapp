@@ -60,11 +60,11 @@ function clubs(): ClubFinanceData[] {
   });
 }
 
-function renderIndex(path = '/finance') {
+function renderIndex(path = '/football/finance') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/finance" element={<><FinanceIndexPage initialData={buildFinanceIndex(clubs())} /><LocationProbe /></>} />
+        <Route path="/football/finance" element={<><FinanceIndexPage initialData={buildFinanceIndex(clubs())} /><LocationProbe /></>} />
       </Routes>
     </MemoryRouter>
   );
@@ -82,11 +82,11 @@ describe('finance index division filter', () => {
   });
 
   it('opens already filtered from a direct link, and ignores an unknown division', () => {
-    renderIndex('/finance?division=premier-league');
+    renderIndex('/football/finance?division=premier-league');
     expect(screen.getAllByTestId('club-division').map((e) => e.textContent)).toEqual(['Premier League']);
     expect(screen.getByRole('button', { name: 'Premier League (1)' })).toHaveAttribute('aria-pressed', 'true');
     cleanup();
-    renderIndex('/finance?division=nonsense');
+    renderIndex('/football/finance?division=nonsense');
     expect(screen.getAllByTestId('club-division')).toHaveLength(3);
   });
 });
@@ -128,8 +128,8 @@ describe('division in the season the accounts cover', () => {
 
   it('filters the compare page by the division that season, not today\u2019s', () => {
     render(
-      <MemoryRouter initialEntries={['/finance/compare?division=championship']}>
-        <Routes><Route path="/finance/compare" element={<FinanceComparePage initialData={buildComparison(seasonClubs())} />} /></Routes>
+      <MemoryRouter initialEntries={['/football/finance/compare?division=championship']}>
+        <Routes><Route path="/football/finance/compare" element={<FinanceComparePage initialData={buildComparison(seasonClubs())} />} /></Routes>
       </MemoryRouter>
     );
     // Club 1 is Premier League today but its accounts are a Championship season.

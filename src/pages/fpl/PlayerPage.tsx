@@ -292,7 +292,7 @@ export default function PlayerPage({ initialData }: { initialData?: PlayerPageDa
         <Link to="/fpl/player-points" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           All player projections
         </Link>
-        <Link to="/fpl/start" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/fpl" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           Fantasy Premier League overview
         </Link>
       </nav>

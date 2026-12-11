@@ -11,23 +11,19 @@ function renderStage(themeKey: 'football' | 'fpl', stage: string) {
     <MemoryRouter initialEntries={[`${base}/${stage}`]}>
       <Routes>
         <Route path={`${base}/:stage`} element={<StagePage themeKey={themeKey} />} />
+        <Route path={base} element={<p>section home</p>} />
       </Routes>
     </MemoryRouter>
   );
 }
 
 describe('StagePage', () => {
-  it('renders a stage entirely from the journey config, including every destination', () => {
+  // Retired 11 Dec 2026: the section home lists the same pages.
+  it('sends a stage address to the section home', () => {
     renderStage('football', 'discover');
-    expect(screen.getByRole('heading', { level: 1, name: 'Discover' })).toBeInTheDocument();
-    for (const link of THEMES.football.stages[0].links) {
-      expect(screen.getByRole('link', { name: new RegExp(link.label) })).toHaveAttribute('href', link.to);
-    }
-  });
-
-  it('links across to the other stage', () => {
+    expect(screen.getByText('section home')).toBeInTheDocument();
     renderStage('fpl', 'predict');
-    expect(screen.getByRole('link', { name: 'Discover' })).toHaveAttribute('href', '/fpl/start/discover');
+    expect(screen.getAllByText('section home').length).toBe(2);
   });
 
   it('no longer offers the removed stages', () => {

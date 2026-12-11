@@ -314,7 +314,7 @@ export function renderPlayerPage(slug: string, input: PlayerPageData & { __caree
     canonical: `${SITE_URL}${path}`,
     structuredData: [
       breadcrumb([
-        { name: 'Fantasy Premier League', path: '/fpl/start' },
+        { name: 'Fantasy Premier League', path: '/fpl' },
         { name: 'Players', path: '/fpl/player-points' },
         { name: data.profile.full_name, path },
       ]),
@@ -381,7 +381,7 @@ export function renderMatchPage(slug: string, input: MatchPagePrediction & { __r
       sportsEvent,
       breadcrumb([
         { name: 'Football', path: '/football' },
-        { name: 'Matches', path: '/fixtures' },
+        { name: 'Matches', path: '/football/fixtures' },
         { name: fixture, path },
       ]),
       ...(matchFaq ? [matchFaq] : []),
@@ -426,7 +426,7 @@ export function renderTeamPage(slug: string, input: TeamPageData): RenderedPage 
       },
       breadcrumb([
         { name: 'Football', path: '/football' },
-        { name: 'Teams', path: '/teams' },
+        { name: 'Teams', path: '/football/teams' },
         { name: p.display_name, path },
       ]),
       ...(teamFaq ? [teamFaq] : []),
@@ -441,7 +441,7 @@ export function renderTeamPage(slug: string, input: TeamPageData): RenderedPage 
 const HUB_BODIES: Record<string, () => ReactElement> = {
   '/': () => <Landing />,
   '/football': () => <FootballHub />,
-  '/fpl/start': () => <FplHub />,
+  '/fpl': () => <FplHub />,
   '/nfl': () => <NflHub />,
   '/tennis': () => <TennisHub />,
   '/international': () => <IntlHub />,
@@ -497,7 +497,7 @@ export { STATIC_ROUTES };
 // article carries Article and FAQPage JSON-LD built from what the page
 // states (its question and short answer).
 
-const FPL_CRUMB = { name: 'Fantasy Premier League', path: '/fpl/start' };
+const FPL_CRUMB = { name: 'Fantasy Premier League', path: '/fpl' };
 const ARTICLES_CRUMB = { name: 'Articles', path: ARTICLES_PATH };
 
 function staticPage(path: string, element: ReactElement): string {
@@ -701,7 +701,7 @@ export { teamStrengthSheet, matchProjectionsSheet, lineupsSheet, fplLiveSheet, p
 export function renderTvGuidePage(rows: Record<string, unknown>[], today: string, until: string): RenderedPage {
   const fixtures = groupWatchGuideRows(rows);
   const lead = tvGuideLead(fixtures, today, until);
-  return withBody(routeMeta('/tv-guide'), staticPage('/tv-guide', <TvGuidePage initialData={{ fixtures, lead }} />), [watchGuideJsonLd(fixtures)]);
+  return withBody(routeMeta('/football/tv-guide'), staticPage('/football/tv-guide', <TvGuidePage initialData={{ fixtures, lead }} />), [watchGuideJsonLd(fixtures)]);
 }
 export { WATCH_GUIDE_COLUMNS };
 
@@ -753,7 +753,7 @@ export function renderTeamOfTheWeekPage(data: Omit<TeamOfTheWeekData, 'lead'> & 
     path: `/fpl/team-of-the-week/gw${data.gw}`,
     title: `FPL team of the week \u2014 gameweek ${data.gw}`,
     description: `The highest-scoring valid Fantasy Premier League XI of gameweek ${data.gw}, who else scored, and how the model's own picks compared.`,
-    crumbs: [{ name: 'Fantasy Premier League', path: '/fpl/start' }],
+    crumbs: [{ name: 'Fantasy Premier League', path: '/fpl' }],
   };
   const html = nflPage(path, latest ? path : '/fpl/team-of-the-week/:gw', <TeamOfTheWeekPage initialData={{ ...data, lead }} />);
   return withBody(meta, html, [], `${lead} ${meta.description}`);
@@ -831,7 +831,7 @@ export function renderTeamFinancePage(slug: string, data: ClubFinanceData): Rend
     structuredData: [
       breadcrumb([
         { name: 'Football', path: '/football' },
-        { name: 'Teams', path: '/teams' },
+        { name: 'Teams', path: '/football/teams' },
         { name, path: `/football/teams/${slug}` },
         { name: 'Finances', path },
       ]),
@@ -840,12 +840,12 @@ export function renderTeamFinancePage(slug: string, data: ClubFinanceData): Rend
 }
 
 export function renderFinanceComparePage(clubs: ClubFinanceData[]): RenderedPage {
-  const path = '/finance/compare';
+  const path = '/football/finance/compare';
   const html = renderToString(
     <StaticRouter location={path}>
       <Routes>
         <Route element={<AppLayout />}>
-        <Route path="/finance/compare" element={<FinanceComparePage initialData={buildComparison(clubs)} otherCurrency={otherCurrencyClubs(clubs)} />} />
+        <Route path="/football/finance/compare" element={<FinanceComparePage initialData={buildComparison(clubs)} otherCurrency={otherCurrencyClubs(clubs)} />} />
       </Route>
       </Routes>
     </StaticRouter>
@@ -855,12 +855,12 @@ export function renderFinanceComparePage(clubs: ClubFinanceData[]): RenderedPage
     title: `Compare Club Finances: revenue, wages, debt | ${BRAND_NAME}`,
     description: 'Football clubs\u2019 latest accounts side by side: revenue, wages, profit and loss, borrowings and cash, from their statutory accounts.',
     canonical: `${SITE_URL}${path}`,
-    structuredData: [breadcrumb([{ name: 'Football', path: '/football' }, { name: 'The Boardroom', path: '/finance' }, { name: 'Compare Club Finances', path }])],
+    structuredData: [breadcrumb([{ name: 'Football', path: '/football' }, { name: 'The Boardroom', path: '/football/finance' }, { name: 'Compare Club Finances', path }])],
   };
 }
 
 export function renderFinanceMovesPage(clubs: ClubFinanceData[]): RenderedPage {
-  const path = '/finance/promotion-relegation';
+  const path = '/football/finance/promotion-relegation';
   const html = renderToString(
     <StaticRouter location={path}>
       <Routes>
@@ -875,17 +875,17 @@ export function renderFinanceMovesPage(clubs: ClubFinanceData[]): RenderedPage {
     title: `Promotion and Relegation: the Money | ${BRAND_NAME}`,
     description: MOVES_DESCRIPTION,
     canonical: `${SITE_URL}${path}`,
-    structuredData: [breadcrumb([{ name: 'Football', path: '/football' }, { name: 'The Boardroom', path: '/finance' }, { name: 'Promotion and Relegation', path }])],
+    structuredData: [breadcrumb([{ name: 'Football', path: '/football' }, { name: 'The Boardroom', path: '/football/finance' }, { name: 'Promotion and Relegation', path }])],
   };
 }
 
 export function renderFinanceIndexPage(entries: FinanceIndexEntry[]): RenderedPage {
-  const path = '/finance';
+  const path = '/football/finance';
   const html = renderToString(
     <StaticRouter location={path}>
       <Routes>
         <Route element={<AppLayout />}>
-        <Route path="/finance" element={<FinanceIndexPage initialData={entries} />} />
+        <Route path="/football/finance" element={<FinanceIndexPage initialData={entries} />} />
       </Route>
       </Routes>
     </StaticRouter>
@@ -1041,7 +1041,7 @@ export function renderClubSeasonPage(data: ClubSeasonData): RenderedPage {
       },
       breadcrumb([
         { name: 'Football', path: '/football' },
-        { name: 'Teams', path: '/teams' },
+        { name: 'Teams', path: '/football/teams' },
         { name: data.team.name, path: `/football/teams/${data.team.slug}` },
         { name: when, path },
       ]),
@@ -1140,7 +1140,6 @@ export function renderScorelinesPage(data: ScorelinesData): RenderedPage {
 // ---- NFL --------------------------------------------------------------------
 
 const NFL_CRUMB = { name: 'NFL', path: NFL_HUB_PATH };
-const NFL_DISCOVER_CRUMB = { name: 'Discover', path: '/nfl/discover' };
 
 function nflPage(path: string, route: string, element: ReactElement): string {
   return renderToString(
@@ -1160,7 +1159,7 @@ export function renderNflFixturesPage(data: NflWeekData): RenderedPage {
     title: `NFL fixtures and results in UK time | ${BRAND_NAME}`,
     description: weekSentence(data),
     canonical: `${SITE_URL}${NFL_FIXTURES_PATH}`,
-    structuredData: [breadcrumb([NFL_CRUMB, NFL_DISCOVER_CRUMB, { name: 'Fixtures & Results', path: NFL_FIXTURES_PATH }])],
+    structuredData: [breadcrumb([NFL_CRUMB, { name: 'Fixtures & Results', path: NFL_FIXTURES_PATH }])],
   };
 }
 
@@ -1170,7 +1169,7 @@ export function renderNflTablePage(data: NflStandingsData): RenderedPage {
     title: `${data.season} NFL league table and standings | ${BRAND_NAME}`,
     description: standingsSentence(data),
     canonical: `${SITE_URL}${NFL_TABLE_PATH}`,
-    structuredData: [breadcrumb([NFL_CRUMB, NFL_DISCOVER_CRUMB, { name: 'League Table', path: NFL_TABLE_PATH }])],
+    structuredData: [breadcrumb([NFL_CRUMB, { name: 'League Table', path: NFL_TABLE_PATH }])],
   };
 }
 
@@ -1180,7 +1179,7 @@ export function renderNflTeamsPage(data: NflStandingsData): RenderedPage {
     title: `NFL teams: every team\u2019s season and history | ${BRAND_NAME}`,
     description: 'All 32 NFL teams by conference and division, with this season\u2019s record, every season since 2002 and the story of each.',
     canonical: `${SITE_URL}${NFL_TEAMS_PATH}`,
-    structuredData: [breadcrumb([NFL_CRUMB, NFL_DISCOVER_CRUMB, { name: 'Your Team', path: NFL_TEAMS_PATH }])],
+    structuredData: [breadcrumb([NFL_CRUMB, { name: 'Your Team', path: NFL_TEAMS_PATH }])],
   };
 }
 
@@ -1190,7 +1189,7 @@ export function renderNflSeasonsPage(data: NflSeasonIndexData): RenderedPage {
     title: `Every NFL season since 2002: champions and stories | ${BRAND_NAME}`,
     description: seasonsSentence(data),
     canonical: `${SITE_URL}${NFL_SEASONS_PATH}`,
-    structuredData: [breadcrumb([NFL_CRUMB, NFL_DISCOVER_CRUMB, { name: 'Past seasons', path: NFL_SEASONS_PATH }])],
+    structuredData: [breadcrumb([NFL_CRUMB, { name: 'Past seasons', path: NFL_SEASONS_PATH }])],
   };
 }
 
@@ -1221,7 +1220,7 @@ export function renderLocalClubsPage(data: LocalClubsData): RenderedPage {
     title: `Your Local Clubs: nearest football club to your postcode | ${BRAND_NAME}`,
     description: `Put in your postcode to find your nearest football club and the nearest in every division: ${data.clubs.length} clubs from the Premier League to the National League.`,
     canonical: `${SITE_URL}${path}`,
-    structuredData: [breadcrumb([{ name: 'Football', path: '/football' }, { name: 'Discover', path: '/football/discover' }, { name: 'Your Local Clubs', path }])],
+    structuredData: [breadcrumb([{ name: 'Football', path: '/football' }, { name: 'Your Local Clubs', path }])],
   };
 }
 
@@ -1232,7 +1231,7 @@ export function renderNflRoadTripsPage(data: RoadTrips): RenderedPage {
     title: `NFL road trips ${data.season}: miles travelled by every team | ${BRAND_NAME}`,
     description: roadTripsSentence(data),
     canonical: `${SITE_URL}${path}`,
-    structuredData: [breadcrumb([NFL_CRUMB, NFL_DISCOVER_CRUMB, { name: 'Road Trips', path }])],
+    structuredData: [breadcrumb([NFL_CRUMB, { name: 'Road Trips', path }])],
   };
 }
 
@@ -1243,7 +1242,7 @@ export function renderNflPickPage(data: PickerData): RenderedPage {
     title: `Which NFL team should I support? Pick My Team | ${BRAND_NAME}`,
     description: 'Four questions for UK fans: winners or underdogs, kick-off times, London games and weather. Matched to all 32 NFL teams on real data.',
     canonical: `${SITE_URL}${path}`,
-    structuredData: [breadcrumb([NFL_CRUMB, NFL_DISCOVER_CRUMB, { name: 'Pick My Team', path }])],
+    structuredData: [breadcrumb([NFL_CRUMB, { name: 'Pick My Team', path }])],
   };
 }
 
@@ -1300,14 +1299,12 @@ export function renderNflScoringPage(): RenderedPage {
     title: `NFL fantasy scoring rules: standard, half-PPR and PPR | ${BRAND_NAME}`,
     description: 'How NFL fantasy points are scored on FixtureShark: standard, half-PPR and PPR for passing, rushing, receiving and turnovers, and the kicker rules.',
     canonical: `${SITE_URL}${NFL_SCORING_PATH}`,
-    structuredData: [breadcrumb([NFL_CRUMB, NFL_DISCOVER_CRUMB, { name: 'Scoring Rules', path: NFL_SCORING_PATH }])],
+    structuredData: [breadcrumb([NFL_CRUMB, { name: 'Scoring Rules', path: NFL_SCORING_PATH }])],
   };
 }
 
 // ---- Tennis -----------------------------------------------------------------
 const TENNIS_CRUMB = { name: 'Tennis', path: TENNIS_HUB_PATH };
-const TENNIS_DISCOVER_CRUMB = { name: 'Discover', path: '/tennis/discover' };
-const TENNIS_PREDICT_CRUMB = { name: 'Predict', path: '/tennis/predict' };
 
 export function renderTennisResultsPage(data: TennisResultsData): RenderedPage {
   const day = data.matches.filter((m) => m.match_date === data.latestDate);
@@ -1316,7 +1313,7 @@ export function renderTennisResultsPage(data: TennisResultsData): RenderedPage {
     title: `${data.tour} tennis fixtures and results by day | ${BRAND_NAME}`,
     description: tennisResultsSentence(data.tour, data.latestDate, day.length, tennisGroupByTournament(day).length),
     canonical: `${SITE_URL}${TENNIS_RESULTS_PATH}`,
-    structuredData: [breadcrumb([TENNIS_CRUMB, TENNIS_DISCOVER_CRUMB, { name: 'Fixtures & Results', path: TENNIS_RESULTS_PATH }])],
+    structuredData: [breadcrumb([TENNIS_CRUMB, { name: 'Fixtures & Results', path: TENNIS_RESULTS_PATH }])],
   };
 }
 
@@ -1326,7 +1323,7 @@ export function renderTennisPlayersPage(data: TennisPlayersData): RenderedPage {
     title: `${data.tour} players: records, titles and seasons since ${TENNIS_FIRST_YEAR[data.tour]} | ${BRAND_NAME}`,
     description: `Every ${data.tour} player at tour level since ${TENNIS_FIRST_YEAR[data.tour]}: win-loss record, titles, finals and the years they played.`,
     canonical: `${SITE_URL}${TENNIS_PLAYERS_PATH}`,
-    structuredData: [breadcrumb([TENNIS_CRUMB, TENNIS_DISCOVER_CRUMB, { name: 'Your Player', path: TENNIS_PLAYERS_PATH }])],
+    structuredData: [breadcrumb([TENNIS_CRUMB, { name: 'Your Player', path: TENNIS_PLAYERS_PATH }])],
   };
 }
 
@@ -1347,7 +1344,7 @@ export function renderTennisSeasonsPage(data: TennisSeasonIndexData): RenderedPa
     title: `Every ${data.tour} season since ${TENNIS_FIRST_YEAR[data.tour]}: Grand Slam champions | ${BRAND_NAME}`,
     description: tennisSeasonsSentence(data.tour, data.rows),
     canonical: `${SITE_URL}${TENNIS_SEASONS_PATH}`,
-    structuredData: [breadcrumb([TENNIS_CRUMB, TENNIS_DISCOVER_CRUMB, { name: 'Past seasons', path: TENNIS_SEASONS_PATH }])],
+    structuredData: [breadcrumb([TENNIS_CRUMB, { name: 'Past seasons', path: TENNIS_SEASONS_PATH }])],
   };
 }
 
@@ -1369,7 +1366,7 @@ export function renderTennisTournamentsPage(data: TennisTournamentsData): Render
     title: `${data.tour} tournaments: champions, records and draws since ${TENNIS_FIRST_YEAR[data.tour]} | ${BRAND_NAME}`,
     description: tennisTournamentsSentence(data),
     canonical: `${SITE_URL}${TENNIS_TOURNAMENTS_PATH}`,
-    structuredData: [breadcrumb([TENNIS_CRUMB, TENNIS_DISCOVER_CRUMB, { name: 'Tournaments', path: TENNIS_TOURNAMENTS_PATH }])],
+    structuredData: [breadcrumb([TENNIS_CRUMB, { name: 'Tournaments', path: TENNIS_TOURNAMENTS_PATH }])],
   };
 }
 
@@ -1402,7 +1399,7 @@ export function renderTennisSlamsPage(data: TennisSlamsData, today: string): Ren
     title: `${data.tour} Grand Slams: every champion since ${TENNIS_FIRST_YEAR[data.tour]} | ${BRAND_NAME}`,
     description: tennisSlamsSentence(data.tour, tennisSlamTable(data.editions), tennisSlamLeaders(data.editions)),
     canonical: `${SITE_URL}${TENNIS_SLAMS_PATH}`,
-    structuredData: [breadcrumb([TENNIS_CRUMB, TENNIS_DISCOVER_CRUMB, { name: 'Grand Slams', path: TENNIS_SLAMS_PATH }])],
+    structuredData: [breadcrumb([TENNIS_CRUMB, { name: 'Grand Slams', path: TENNIS_SLAMS_PATH }])],
   };
 }
 
@@ -1412,7 +1409,7 @@ export function renderTennisTvGuidePage(data: TennisGuideData, today: string): R
     title: `Tennis on TV in the UK: this week and next | ${BRAND_NAME}`,
     description: tennisGuideSentence(tennisGuideGroups(data.calendar, data.recent, today)),
     canonical: `${SITE_URL}${TENNIS_TV_GUIDE_PATH}`,
-    structuredData: [breadcrumb([TENNIS_CRUMB, TENNIS_DISCOVER_CRUMB, { name: 'TV Guide', path: TENNIS_TV_GUIDE_PATH }])],
+    structuredData: [breadcrumb([TENNIS_CRUMB, { name: 'TV Guide', path: TENNIS_TV_GUIDE_PATH }])],
   };
 }
 
@@ -1423,7 +1420,7 @@ export function renderTennisH2HPage(data: TennisH2HData): RenderedPage {
     title: `Tennis head to head and match predictor: ${data.a.name} v ${data.b.name} | ${BRAND_NAME}`,
     description: `${tennisH2HSentence(data.a.name, data.b.name, s)} Compare any two players and see who the model makes favourite on each surface.`,
     canonical: `${SITE_URL}${TENNIS_H2H_PATH}`,
-    structuredData: [breadcrumb([TENNIS_CRUMB, TENNIS_PREDICT_CRUMB, { name: 'Head to Heads', path: TENNIS_H2H_PATH }])],
+    structuredData: [breadcrumb([TENNIS_CRUMB, { name: 'Head to Heads', path: TENNIS_H2H_PATH }])],
   };
 }
 

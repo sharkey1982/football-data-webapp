@@ -1,7 +1,7 @@
 // ============================================================================
 // src/lib/fplGameweekState.ts
 //
-// Which gameweek the FPL home page (/fpl/start) is about. Once a deadline
+// Which gameweek the FPL home page (/fpl) is about. Once a deadline
 // passes, the hub used to jump straight to the next one, so on the Sunday
 // of Gameweek 8 it said "Gameweek 9" with five GW8 games still to play
 // (Chris, 25 Oct 2026). Now, between a deadline and the end of that

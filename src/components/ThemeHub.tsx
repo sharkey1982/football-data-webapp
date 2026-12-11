@@ -12,7 +12,7 @@
 import { Link } from 'react-router-dom';
 import { TriviaCarousel } from './TriviaCarousel';
 import type { TriviaFact } from '../lib/landingApi';
-import { stagePath, type JourneyTheme } from '../lib/journey';
+import { type JourneyTheme } from '../lib/journey';
 import { GameCard, type BeatTheSharkGame } from './GameCard';
 import BetaChip from './BetaChip';
 
@@ -44,9 +44,6 @@ export function ThemeHub({ theme, trivia, game }: { theme: JourneyTheme; trivia:
             <h2 id={`stage-${stage.key}`} className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink-900">
               {stage.title}
             </h2>
-            <Link to={stagePath(theme, stage)} className="shrink-0 text-sm font-semibold text-pitch-800 hover:text-ink-900" aria-label={`${stage.title}: all pages`}>
-              All →
-            </Link>
           </div>
           <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {stage.links.map((link) => (

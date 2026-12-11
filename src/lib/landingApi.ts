@@ -161,7 +161,7 @@ export async function getMostCommonScorelineTrivia(): Promise<TriviaFact | null>
     question: `Which scoreline has come up most often in the Premier League over the last ${top.seasons_covered} seasons?`,
     ...shuffleFact(labels, win, details),
     explanation: `${joined(win.map((i) => labels[i]))} \u2014 ${formatPercent(top.occurrences, top.total_matches)} of every match played.`,
-    link: { to: '/results-data', label: 'Explore every result' },
+    link: { to: '/football/results-data', label: 'Explore every result' },
   };
 }
 
@@ -187,7 +187,7 @@ export async function getCleanSheetTrivia(): Promise<TriviaFact | null> {
     options: buckets.map((v) => `About ${v}%`),
     correct: [buckets.indexOf(base)],
     explanation: `About ${Math.round(cs)}% \u2014 the model rates ${best.canonical_name} the best defence in the league, conceding ${ga.toFixed(2)} goals a game against an average opponent.${cs < 50 ? ' Even the best defence keeps a clean sheet less often than not.' : ''}`,
-    link: { to: '/team-strength', label: 'See every team\u2019s strength' },
+    link: { to: '/football/team-strength', label: 'See every team\u2019s strength' },
   };
 }
 
@@ -212,7 +212,7 @@ export async function getClosestMatchTrivia(): Promise<TriviaFact | null> {
     question: `Gameweek ${gw.matchweek}: which match is the model most torn on?`,
     ...shuffleFact(sorted.map(label), win, sorted.map((r) => `predicted ${Number(r.predicted_home_goals).toFixed(1)}\u2013${Number(r.predicted_away_goals).toFixed(1)}`)),
     explanation: `${joined(win.map((i) => label(sorted[i])))} \u2014 predicted ${Number(top.predicted_home_goals).toFixed(1)}\u2013${Number(top.predicted_away_goals).toFixed(1)}, the closest scoreline of Gameweek ${gw.matchweek}.`,
-    link: top.slug ? { to: `/football/matches/${top.slug}`, label: 'See the full match prediction' } : { to: '/fixtures', label: 'See every fixture' },
+    link: top.slug ? { to: `/football/matches/${top.slug}`, label: 'See the full match prediction' } : { to: '/football/fixtures', label: 'See every fixture' },
   };
 }
 
@@ -562,7 +562,7 @@ export async function getAllTimeScorersTrivia(): Promise<TriviaFact | null> {
     question: `Across all five divisions over the last ${rows[0].seasons_covered} seasons, which club has scored the most goals?`,
     ...shuffleFact(rows.map((r) => r.display_name), win, rows.map((r) => `${Number(r.goals).toLocaleString('en-GB')} goals`)),
     explanation: `${joined(win.map((i) => rows[i].display_name))} \u2014 ${Number(rows[0].goals).toLocaleString('en-GB')} goals.`,
-    link: { to: '/teams', label: 'Explore any club' },
+    link: { to: '/football/teams', label: 'Explore any club' },
   };
 }
 

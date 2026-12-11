@@ -116,7 +116,7 @@ export default function TeamFinancePage({ initialData }: Props = {}) {
     );
   }
   if (data === undefined) return <p className="text-ink-500">Loading accounts&hellip;</p>;
-  if (data === null) return <NotFoundPage heading="Team not found" message="No club accounts at this address." back={{ to: '/teams', label: 'Browse all teams' }} />;
+  if (data === null) return <NotFoundPage heading="Team not found" message="No club accounts at this address." back={{ to: '/football/teams', label: 'Browse all teams' }} />;
   if (!latest) {
     return (
       <div className="space-y-3">
@@ -127,7 +127,7 @@ export default function TeamFinancePage({ initialData }: Props = {}) {
         </p>
         <p className="space-x-4">
           <Link to={`/football/teams/${data.team.slug}`} className="text-pitch-800 underline underline-offset-2">{data.team.display_name}</Link>
-          <Link to="/finance" className="text-pitch-800 underline underline-offset-2">Clubs with published accounts</Link>
+          <Link to="/football/finance" className="text-pitch-800 underline underline-offset-2">Clubs with published accounts</Link>
         </p>
       </div>
     );
@@ -168,7 +168,7 @@ export default function TeamFinancePage({ initialData }: Props = {}) {
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900">{data.team.display_name} finances</h1>
         <dl className="text-sm text-ink-700 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
           <dt className="text-ink-500">Reporting entity</dt><dd>{latest.reporting_entity ?? NOT_DISCLOSED}</dd>
-          {data.team.division && (<><dt className="text-ink-500">Division</dt><dd data-testid="finance-division"><Link to={`/finance?division=${data.team.division.league_slug}`} className="text-pitch-800 underline underline-offset-2">{data.team.division.league_name}</Link> (this season)</dd></>)}
+          {data.team.division && (<><dt className="text-ink-500">Division</dt><dd data-testid="finance-division"><Link to={`/football/finance?division=${data.team.division.league_slug}`} className="text-pitch-800 underline underline-offset-2">{data.team.division.league_name}</Link> (this season)</dd></>)}
           <dt className="text-ink-500">Latest period</dt>
           <dd>{periodPhrase(latest.period_end, latest.period_months)} ({fyLabel(latest.period_end)} &middot; the {seasonLabel(latest.period_end)} season{latest.division ? `, in the ${latest.division.league_name}` : ''})</dd>
           <dt className="text-ink-500">{registrationLabel(latest.source_url)}</dt><dd className="font-mono">{latest.company_number ?? NOT_DISCLOSED}</dd>
@@ -403,7 +403,7 @@ export default function TeamFinancePage({ initialData }: Props = {}) {
       </section>
 
       <p className="text-sm">
-        <Link to="/finance" className="text-pitch-800 underline underline-offset-2">All clubs with published accounts</Link>
+        <Link to="/football/finance" className="text-pitch-800 underline underline-offset-2">All clubs with published accounts</Link>
       </p>
     </div>
   );

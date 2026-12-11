@@ -62,7 +62,7 @@ describe('LeagueTable page', () => {
     mockedApi.getLeagueTable.mockResolvedValue([]);
 
     render(
-      <MemoryRouter initialEntries={['/table']}>
+      <MemoryRouter initialEntries={['/football/table']}>
         <LeagueTable />
       </MemoryRouter>
     );
@@ -89,7 +89,7 @@ describe('LeagueTable page', () => {
     mockedApi.getLeagueTable.mockResolvedValue([]);
 
     render(
-      <MemoryRouter initialEntries={['/table?country=29']}>
+      <MemoryRouter initialEntries={['/football/table?country=29']}>
         <LeagueTable />
       </MemoryRouter>
     );
@@ -124,7 +124,7 @@ describe('LeagueTable page', () => {
     ]);
 
     render(
-      <MemoryRouter initialEntries={['/table']}>
+      <MemoryRouter initialEntries={['/football/table']}>
         <LeagueTable />
       </MemoryRouter>
     );
@@ -163,10 +163,10 @@ describe('LeagueTable page', () => {
     ]);
 
     render(
-      <MemoryRouter initialEntries={['/table']}>
+      <MemoryRouter initialEntries={['/football/table']}>
         <Routes>
-          <Route path="/table" element={<LeagueTable />} />
-          <Route path="/fixtures" element={<FixturesProbe />} />
+          <Route path="/football/table" element={<LeagueTable />} />
+          <Route path="/football/fixtures" element={<FixturesProbe />} />
         </Routes>
       </MemoryRouter>
     );
@@ -195,7 +195,7 @@ describe('LeagueTable page', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/table?league=2&season=20']}>
+      <MemoryRouter initialEntries={['/football/table?league=2&season=20']}>
         <LeagueTable />
       </MemoryRouter>
     );
@@ -217,7 +217,7 @@ describe('LeagueTable page', () => {
     mockedApi.getSeasons.mockResolvedValue([{ season_id: 20, label: '9899', start_year: 1998, end_year: 1999 }]);
     mockedApi.getLeagueTable.mockResolvedValue([]);
     mockedApi.getLeagueNamesForSeason.mockRejectedValue(new Error('network'));
-    render(<MemoryRouter initialEntries={['/table?league=2&season=20']}><LeagueTable /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/football/table?league=2&season=20']}><LeagueTable /></MemoryRouter>);
     expect(await screen.findByRole('option', { name: 'E1 \u2014 Championship' })).toBeInTheDocument();
   });
 
@@ -230,7 +230,7 @@ describe('LeagueTable page', () => {
     ]);
     mockedApi.getPointsRace.mockReset();
     mockedApi.getPointsRace.mockResolvedValue({ frames: 2, series: [{ id: 1, name: 'Arsenal', values: [3, 6] }, { id: 2, name: 'Chelsea', values: [1, 4] }] });
-    render(<MemoryRouter initialEntries={['/table?league=1&season=12']}><Routes><Route path="/table" element={<LeagueTable />} /></Routes></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/football/table?league=1&season=12']}><Routes><Route path="/football/table" element={<LeagueTable />} /></Routes></MemoryRouter>);
     const toggle = await screen.findByRole('button', { name: 'Timelapse' });
     expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true');
     expect(mockedApi.getPointsRace).not.toHaveBeenCalled();
@@ -255,7 +255,7 @@ describe('LeagueTable page', () => {
     ]);
 
     render(
-      <MemoryRouter initialEntries={['/table']}>
+      <MemoryRouter initialEntries={['/football/table']}>
         <LeagueTable />
       </MemoryRouter>
     );
@@ -277,7 +277,7 @@ describe('LeagueTable page', () => {
       { fixture_id: 4418, kickoff_date: '2026-09-26', home_team_name: 'Southend', away_team_name: 'Barrow', home_goals: 2, away_goals: 4 },
     ]);
     render(
-      <MemoryRouter initialEntries={['/table?league=5&season=13']}>
+      <MemoryRouter initialEntries={['/football/table?league=5&season=13']}>
         <LeagueTable />
       </MemoryRouter>
     );

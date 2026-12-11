@@ -2,7 +2,7 @@
 // Championship by default, rounds as columns, kindest run first.
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -13,7 +13,7 @@ const cell = (mw: number, opp: string, home: boolean, gf: number, ga: number) =>
   opponent_attack_strength: 1, opponent_defence_strength: 1,
 });
 
-const getLeagues = vi.fn().mockResolvedValue([{ league_id: 2, code: 'E1', name: 'Championship' }, { league_id: 3, code: 'E2', name: 'League One' }]);
+const getLeagues = vi.fn().mockResolvedValue([{ league_id: 1, code: 'E0', name: 'Premier League' }, { league_id: 2, code: 'E1', name: 'Championship' }]);
 vi.mock('../lib/referenceApi', () => ({
   getLeagues: () => getLeagues(),
   getMostRecentFixtureSeason: () => Promise.resolve({ season_id: 13, label: '2026/27', start_year: 2026 }),
@@ -38,8 +38,16 @@ describe('league fixture heat map', () => {
     expect(difficulty('defence', 1.5)).toBe(3);
   });
 
-  it('shows the Championship by round, kindest run first, and flips for goals against', async () => {
+  it('opens on the Premier League, in league order; ?league= picks the Championship', async () => {
     render(<MemoryRouter initialEntries={['/football/fixture-heat-map']}><LeagueHeatMapPage /></MemoryRouter>);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Premier League Fixture Heat Map');
+    expect(screen.getAllByRole('option').map((o) => o.textContent).slice(0, 4)).toEqual(['Premier League', 'Championship', 'League One', 'League Two']);
+    await screen.findByText('R21');
+    cleanup();
+  });
+
+  it('shows the Championship by round, kindest run first, and flips for goals against', async () => {
+    render(<MemoryRouter initialEntries={['/football/fixture-heat-map?league=championship']}><LeagueHeatMapPage /></MemoryRouter>);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Championship Fixture Heat Map');
     await screen.findByText('R21');
     expect(getFantasyFixtureDifficulty).toHaveBeenCalledWith(2, 13);

@@ -73,7 +73,7 @@ export default function FinanceMovesPage({ initialData }: { initialData?: Financ
     return () => { cancelled = true; };
   }, [initialData]);
 
-  useDocumentHead({ title: 'Promotion and Relegation: the Money', description: MOVES_DESCRIPTION, path: '/finance/promotion-relegation' });
+  useDocumentHead({ title: 'Promotion and Relegation: the Money', description: MOVES_DESCRIPTION, path: '/football/finance/promotion-relegation' });
 
   const groups = useMemo(() => groupMoves(moves ?? []), [moves]);
 
@@ -96,7 +96,7 @@ export default function FinanceMovesPage({ initialData }: { initialData?: Financ
   return (
     <div className="space-y-5">
       <header className="space-y-2">
-        <p className="text-sm"><Link to="/finance" className="text-pitch-800 underline underline-offset-2">The Boardroom</Link></p>
+        <p className="text-sm"><Link to="/football/finance" className="text-pitch-800 underline underline-offset-2">The Boardroom</Link></p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900">Promotion and relegation: the money</h1>
         <p className="text-sm text-ink-700 max-w-prose">
           Every time a club with published accounts changed division, comparing the last season before the move with the first season after it.

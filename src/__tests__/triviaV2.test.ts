@@ -196,7 +196,7 @@ describe('Team Strength: the clean-sheet question', () => {
     expect(correctLabels(f)).toEqual(['About 50%']);
     expect(f.explanation).toMatch(/^About 46%/);
     expect(f.explanation).toMatch(/0\.78 goals a game/);
-    expect(f.link.to).toBe('/team-strength');
+    expect(f.link.to).toBe('/football/team-strength');
   });
 });
 

@@ -48,7 +48,7 @@ export default function MatchPreview() {
   useDocumentHead({
     title: 'Match Preview',
     description: 'Head-to-head history, team form, and Dixon-Coles score probabilities for an upcoming fixture.',
-    path: '/preview',
+    path: '/football/head-to-head',
   });
 
   const [searchParams] = useSearchParams();

@@ -29,7 +29,7 @@ export default function LeagueTable() {
   useDocumentHead({
     title: 'League Tables',
     description: 'Current league standings across English and European football, built directly from match results.',
-    path: '/table',
+    path: '/football/table',
   });
 
   const teamSlugs = useTeamSlugs();

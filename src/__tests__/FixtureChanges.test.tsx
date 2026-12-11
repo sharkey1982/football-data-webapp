@@ -27,7 +27,7 @@ describe('FixtureChangeNotice', () => {
     const { unmount } = render(<MemoryRouter><FixtureChangeNotice /></MemoryRouter>);
     const notice = await screen.findByTestId('fixture-change-notice');
     expect(notice.textContent).toContain('2 Premier League fixtures have moved in the last week.');
-    expect(screen.getByRole('link', { name: 'See the changes' }).getAttribute('href')).toBe('/fixtures/changes?league=E0');
+    expect(screen.getByRole('link', { name: 'See the changes' }).getAttribute('href')).toBe('/football/fixtures/changes?league=E0');
     await userEvent.click(screen.getByRole('button', { name: 'Hide until the next change' }));
     expect(screen.queryByTestId('fixture-change-notice')).toBeNull();
     unmount();
@@ -56,7 +56,7 @@ describe('FixtureChangeNotice', () => {
 describe('FixtureChangesPage', () => {
   it('lists each fixture once, from where it was to where it is now, with times', async () => {
     mocked.getFixtureChanges.mockResolvedValue([change({}), change({ fixture_id: 93, home_team_name: 'Spurs', away_team_name: 'Wolves', was_date: '2026-11-21', now_date: '2026-11-21', was_time: '15:00:00', now_time: '12:30:00' })]);
-    render(<MemoryRouter initialEntries={['/fixtures/changes']}><FixtureChangesPage /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/football/fixtures/changes']}><FixtureChangesPage /></MemoryRouter>);
     expect(await screen.findByRole('link', { name: 'Arsenal v Leeds' })).toBeTruthy();
     expect(screen.getByText('Sun 8 Nov 2026 14:00')).toBeTruthy();
     expect(screen.getByText('Moved later')).toBeTruthy();
