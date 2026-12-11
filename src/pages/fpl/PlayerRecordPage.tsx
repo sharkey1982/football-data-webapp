@@ -42,6 +42,7 @@ import {
   type SeasonGameweek,
   type GameweekBreakdown,
 } from '../../lib/playerScoutApi';
+import PageTabs, { playerTabs } from '../../components/PageTabs';
 
 /** Cumulative points across a season, as inline SVG. No charting
  * dependency: this codebase draws its pitch and sparklines by hand, and
@@ -186,6 +187,7 @@ export default function PlayerRecordPage() {
           .
         </p>
       </header>
+      {player.current_slug && <PageTabs tabs={playerTabs(player.current_slug, slug ?? player.current_slug)} label="Player pages" />}
 
       {seasons.length > 0 && (
         <div className="flex flex-wrap gap-1.5">

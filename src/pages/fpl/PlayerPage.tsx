@@ -36,6 +36,7 @@ import { getPlayerCareer, type PlayerSeason } from '../../lib/playerScoutApi';
 import { hasKickedOff } from '../../lib/fixtureStatus';
 import { playerAnswer, todayUk } from '../../lib/answerFirst';
 import CommonQuestions, { AnswerLead } from '../../components/CommonQuestions';
+import PageTabs, { playerTabs } from '../../components/PageTabs';
 
 function formatTimestamp(iso: string): string {
   return new Date(iso).toLocaleString('en-GB', {
@@ -183,6 +184,7 @@ export default function PlayerPage({ initialData }: { initialData?: PlayerPageDa
           </p>
         )}
       </header>
+      <PageTabs tabs={playerTabs(profile.slug, profile.slug)} label="Player pages" />
 
       <PlayerSummaryPanel profile={profile} season={season} />
 

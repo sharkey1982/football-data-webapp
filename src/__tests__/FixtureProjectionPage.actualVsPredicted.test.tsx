@@ -14,6 +14,13 @@ vi.mock('../lib/fplApi', async () => {
   };
 });
 
+// The old address now sends a match with a match page there (11 Dec 2026);
+// these fixtures have none, so the section renders on its own.
+const fixtureSlug = { value: null as string | null };
+vi.mock('../lib/supabase', () => ({
+  supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { slug: fixtureSlug.value }, error: null }) }) }) }) },
+}));
+
 const mockedFplApi = fplApi as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
 function renderPage(fixtureId = '1') {
@@ -157,7 +164,6 @@ describe('FixtureProjectionPage -- actual vs predicted', () => {
     renderPage('5');
     await waitFor(() => expect(screen.getByText('Actual result')).toBeInTheDocument());
     expect(document.querySelector('meta[name="robots"][content="noindex"]')).not.toBeNull();
-    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toMatch(/\/fpl\/fixture\/5$/);
   });
 
   it('does not render blank predicted-pitch panels for a played fixture with zero projections (real bug case)', async () => {
@@ -211,5 +217,19 @@ describe('FixtureProjectionPage -- actual vs predicted', () => {
     // the generic "not modelled yet" wording (which would wrongly imply
     // projections are merely pending for this match).
     expect(screen.getByText(/has been played/)).toBeInTheDocument();
+  });
+
+  it('sends an old /fpl/fixture link to the match page, where the FPL section now lives', async () => {
+    fixtureSlug.value = 'arsenal-v-coventry-2026-08-21';
+    render(
+      <MemoryRouter initialEntries={['/fpl/fixture/1']}>
+        <Routes>
+          <Route path="/fpl/fixture/:fixtureId" element={<FixtureProjectionPage />} />
+          <Route path="/football/matches/:slug" element={<p>match page</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('match page')).toBeInTheDocument();
+    fixtureSlug.value = null;
   });
 });

@@ -32,6 +32,7 @@ import {
   type CalibrationBand,
 } from '../../lib/modelAccuracyApi';
 import { getScorecard, score, type ScorecardRow } from '../../lib/scorecardApi';
+import PageTabs, { MODEL_TABS } from '../../components/PageTabs';
 
 const DIVISION_NAME: Record<number, string> = { 1: 'Premier League', 2: 'Championship', 3: 'League One', 4: 'League Two' };
 const f3 = (x: number | null) => (x === null ? '\u2013' : x.toFixed(3));
@@ -99,6 +100,7 @@ export default function ModelAccuracyPage() {
           <strong>{summary.fixtures} fixtures</strong> scored so far.
         </p>
       </header>
+      <PageTabs tabs={MODEL_TABS} label="Model track record" />
 
       <section className="border border-chalk-300 rounded-lg bg-white p-4">
         <h2 className="font-display uppercase tracking-wide text-sm text-ink-900">The short version</h2>

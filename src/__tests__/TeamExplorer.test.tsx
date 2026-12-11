@@ -65,65 +65,21 @@ describe('TeamExplorer page', () => {
     expect(screen.getByRole('option', { name: 'All divisions' })).toBeInTheDocument();
   });
 
-  it('resolves /football/teams/:slug on load and auto-selects that team -- the canonical, bookmarkable entry point', async () => {
-    mockedApi.getLeagues.mockResolvedValue([]);
-    mockedApi.getTeams.mockResolvedValue([]);
-    mockedApi.getTeamBySlug.mockResolvedValue({ team_id: 42, canonical_name: 'Brentford', slug: 'brentford' });
-    mockedApi.getMatchesForTeam.mockResolvedValue([]);
-
-    render(
-      <MemoryRouter initialEntries={['/football/teams/brentford']}>
-        <Routes>
-          <Route path="/football/teams/:slug" element={<TeamExplorer />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => expect(mockedApi.getTeamBySlug).toHaveBeenCalledWith('brentford'));
-    await waitFor(() => expect(mockedApi.getMatchesForTeam).toHaveBeenCalledWith(42, 60));
-    expect(screen.getByRole('heading', { name: 'Brentford' })).toBeInTheDocument();
-  });
-
-  it('shows an error, not a crash, when the slug in the URL doesn\u2019t match any team', async () => {
-    mockedApi.getLeagues.mockResolvedValue([]);
-    mockedApi.getTeams.mockResolvedValue([]);
-    mockedApi.getTeamBySlug.mockResolvedValue(null);
-
-    render(
-      <MemoryRouter initialEntries={['/football/teams/not-a-real-team']}>
-        <Routes>
-          <Route path="/football/teams/:slug" element={<TeamExplorer />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => expect(screen.getByText(/No team found for "not-a-real-team"/)).toBeInTheDocument());
-  });
-
-  it('updates the URL to the selected team\u2019s canonical slug when picked from the browse list', async () => {
-    mockedApi.getLeagues.mockResolvedValue([]);
-    mockedApi.getTeams.mockResolvedValue([{ team_id: 7, canonical_name: 'Fulham', slug: 'fulham' }]);
-    mockedApi.getMatchesForTeam.mockResolvedValue([]);
-
-    function LocationDisplay() {
-      const location = useLocation();
-      return <div data-testid="current-path">{location.pathname}</div>;
-    }
-
+  it('lists clubs as links to their one team page (11 Dec 2026)', async () => {
+    mockedApi.getLeagues.mockResolvedValue([{ league_id: 1, code: 'E0', name: 'Premier League' }]);
+    mockedApi.getMostRecentFixtureSeason.mockResolvedValue({ season_id: 13 });
+    mockedApi.getTeamsInLeagueFixtures.mockResolvedValue([
+      { team_id: 3, canonical_name: 'Arsenal', slug: 'arsenal' },
+      { team_id: 4, canonical_name: 'Brentford', slug: 'brentford' },
+    ]);
     render(
       <MemoryRouter initialEntries={['/teams']}>
-        <LocationDisplay />
-        <Routes>
-          <Route path="/teams" element={<TeamExplorer />} />
-          <Route path="/football/teams/:slug" element={<TeamExplorer />} />
-        </Routes>
+        <Routes><Route path="/teams" element={<TeamExplorer />} /></Routes>
       </MemoryRouter>
     );
-
-    const user = userEvent.setup();
-    await waitFor(() => expect(screen.getByText('Fulham')).toBeInTheDocument());
-    await user.click(screen.getByText('Fulham'));
-
-    await waitFor(() => expect(screen.getByTestId('current-path')).toHaveTextContent('/football/teams/fulham'));
+    expect(await screen.findByRole('link', { name: 'Brentford' })).toHaveAttribute('href', '/football/teams/brentford');
+    await userEvent.setup().type(screen.getByRole('textbox', { name: /Filter by name/ }), 'ars');
+    expect(screen.queryByRole('link', { name: 'Brentford' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Arsenal' })).toBeInTheDocument();
   });
 });
