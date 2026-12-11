@@ -23,7 +23,8 @@ const BTS_GAMES=[
 ];
 /* Two groups on one screen (Chris, 7 Oct 2026: casino games to come), as
    headings rather than a sub-menu, so every game is still two taps away. */
-const BTS_GROUPS=[{id:"sports",name:"Sports"},{id:"casino",name:"Casino & probability"}];
+// "Play" and "Learn" (Chris, 11 Dec 2026: the trainers belong under Learn as well as Play).
+const BTS_GROUPS=[{id:"sports",name:"Play"},{id:"casino",name:"Learn: odds and probability"}];
 let BTS_PICK=null,BTS_CTX=null;
 /* Pick a sport (the card lights up and the button wakes). Nothing starts
    until "Let's go". */
