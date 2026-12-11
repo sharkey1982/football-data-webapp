@@ -13,6 +13,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useDocumentHead } from '../../hooks/useDocumentHead';
 import { useAuthOptional } from '../../lib/auth';
 import {
+  exchangePlayToken,
   loadSeasons, loadSeasonData, loadMyTeam, loadEntryRounds,
   type SfSeason, type SeasonData, type SfMyTeam, type SfEntryRound,
 } from '../../lib/sharkFantasyApi';
@@ -34,7 +35,11 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id'];
 
 export default function SharkFantasyPage() {
-  useDocumentHead({ title: 'Shark Fantasy' });
+  useDocumentHead({
+    title: 'Shark Fantasy: free fantasy football against the Shark',
+    description: 'Pick eleven players from ten fictional clubs, captain one, and take on the bots and other players every Sunday. Free, with sign-in by email link.',
+    path: '/shark-fantasy',
+  });
   const auth = useAuthOptional();
   const isAdmin = auth?.isAdmin ?? false;
   const [params, setParams] = useSearchParams();
@@ -51,10 +56,20 @@ export default function SharkFantasyPage() {
   const [myRounds, setMyRounds] = useState<SfEntryRound[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  // Open to everyone since 11 Dec 2026; test leagues stay admin-only.
   useEffect(() => {
-    if (!isAdmin) return;
-    loadSeasons().then(setSeasons).catch((e) => setError(String(e.message ?? e)));
-  }, [isAdmin]);
+    if (auth?.loading) return;
+    loadSeasons().then((list) => setSeasons(isAdmin ? list : list.filter((x) => !x.is_test))).catch((e) => setError(String(e.message ?? e)));
+  }, [isAdmin, auth?.loading]);
+
+  // Arrived from the emailed sign-in link: swap its token for a session.
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const loginToken = params.get('sf_login');
+  useEffect(() => {
+    if (!loginToken) return;
+    exchangePlayToken(loginToken).then((e) => { setLinkError(e); set({ sf_login: null }); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loginToken]);
 
   const season = useMemo(() => {
     if (!seasons?.length) return null;
@@ -74,9 +89,6 @@ export default function SharkFantasyPage() {
   }, [season, signedIn]);
   useEffect(() => { setData(null); void reload(); }, [reload]);
 
-  if (auth && !auth.loading && !isAdmin) {
-    return <div className="max-w-3xl mx-auto px-4 py-8"><p className="text-sm text-ink-700">This page is for admins.</p></div>;
-  }
 
   const round = data && season ? data.rounds.find((r) => r.number === (season.current_round ?? 10)) ?? null : null;
 
@@ -84,7 +96,8 @@ export default function SharkFantasyPage() {
     <div className="max-w-6xl mx-auto px-4 py-6 space-y-5" data-testid="sf-page">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold text-ink-900">Shark Fantasy</h1>
+          <p className="text-xs font-bold text-pitch-800">Play &amp; Learn</p>
+          <h1 className="font-display font-black tracking-tight text-4xl text-ink-900">Shark Fantasy</h1>
           {season && data && (
             <p className="text-sm text-ink-700" data-testid="sf-status">
               {season.state === 'done' || !round
@@ -95,7 +108,7 @@ export default function SharkFantasyPage() {
             </p>
           )}
         </div>
-        {seasons && seasons.length > 1 && (
+        {isAdmin && seasons && seasons.length > 1 && (
           <label className="text-sm space-x-2"><span className="text-ink-500">League</span>
             <select className="border border-chalk-300 rounded px-2 py-1 bg-white" value={season?.universe_id ?? ''} onChange={(e) => set({ u: e.target.value, r: null })} data-testid="sf-universe">
               {seasons.map((s) => <option key={s.season_id} value={s.universe_id}>{s.universe} ({s.universe_id}), season {s.number}</option>)}
@@ -119,6 +132,8 @@ export default function SharkFantasyPage() {
         ))}
       </nav>
 
+      <HowToPlay />
+      {linkError && <p className="text-sm text-loss-700" role="alert">{linkError}</p>}
       {error && <p className="text-sm text-loss-700" role="alert">{error}</p>}
       {seasons && !seasons.length && <p className="text-sm text-ink-700">No season yet.</p>}
       {season && !data && !error && <p className="text-sm text-ink-500">Loading…</p>}
@@ -133,5 +148,21 @@ export default function SharkFantasyPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** The rules in five lines, open until you have a team (11 Dec 2026). */
+function HowToPlay() {
+  return (
+    <details className="rounded-xl bg-chalk-100 px-4 py-3 text-sm text-ink-700" data-testid="sf-how-to-play">
+      <summary className="cursor-pointer font-bold text-ink-900">How to play</summary>
+      <ul className="mt-2 space-y-1 list-disc pl-5">
+        <li>Pick 11 players from the ten clubs of the Beat the Shark world, within a budget of £86m. No subs: all eleven play.</li>
+        <li>Choose a captain (double points) and a vice-captain in case your captain doesn&rsquo;t play.</li>
+        <li>Every Sunday: deadline at noon, kick-off at 3pm, results through the afternoon. One free transfer a round (save up to three), &minus;4 points for each extra, and one Wildcard a season.</li>
+        <li>Points work like FPL: appearances, goals, assists, clean sheets, saves and bonus, plus the Shark Rating.</li>
+        <li>You play against the Shark&rsquo;s bots and everyone else on the Leaderboard. The clubs and players are fictional; it&rsquo;s free and there&rsquo;s nothing to buy.</li>
+      </ul>
+    </details>
   );
 }

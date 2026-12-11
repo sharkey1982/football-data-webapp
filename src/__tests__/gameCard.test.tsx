@@ -44,7 +44,7 @@ describe('Beat the Shark game cards on the hubs', () => {
     expect(screen.queryByRole('link', { name: /Beat the Shark/ })).not.toBeInTheDocument();
   });
 
-  it('every game address ends in a slash', () => {
-    for (const g of Object.values(BEAT_THE_SHARK)) expect(g.href.endsWith('/')).toBe(true);
+  it('every proxied game address ends in a slash (Shark Fantasy is a page of the site)', () => {
+    for (const g of Object.values(BEAT_THE_SHARK).filter((x) => x.href.startsWith('/play/'))) expect(g.href.endsWith('/')).toBe(true);
   });
 });

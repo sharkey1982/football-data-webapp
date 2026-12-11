@@ -431,6 +431,11 @@ export const STATIC_ROUTES: RouteMeta[] = [
     crumbs: [FPL],
   },
   {
+    path: '/shark-fantasy',
+    title: 'Shark Fantasy: free fantasy football against the Shark',
+    description: 'Pick eleven players from ten fictional clubs, captain one, and take on the bots and other players every Sunday. Free, with sign-in by email link.',
+  },
+  {
     path: '/football/fixture-heat-map',
     title: 'Football fixture heat map',
     description: 'Every team\u2019s next fixtures coloured by the goals expected for and against them, from the Premier League to League Two, plus Scotland and Serie A.',

@@ -143,11 +143,16 @@ const { default: SharkFantasyPage } = await import('../pages/sharkfantasy/SharkF
 const renderAt = (url: string) => render(<MemoryRouter initialEntries={[url]}><SharkFantasyPage /></MemoryRouter>);
 
 describe('SharkFantasyPage', () => {
-  it('refuses non-admins', () => {
+  it('is open to visitors (11 Dec 2026): the game, how to play and an email sign-in, but no test controls', async () => {
     admin = false;
-    renderAt('/shark-fantasy');
-    expect(screen.getByText('This page is for admins.')).toBeInTheDocument();
-    admin = true;
+    try {
+      renderAt('/shark-fantasy');
+      expect(await screen.findByTestId('sf-signin')).toBeInTheDocument();
+      expect(screen.getByTestId('sf-how-to-play')).toHaveTextContent('Pick 11 players');
+      expect(screen.queryByTestId('sf-test-controls')).toBeNull();
+    } finally {
+      admin = true;
+    }
   });
 
   it('a manager who has not joined gets the join form', async () => {
@@ -156,6 +161,9 @@ describe('SharkFantasyPage', () => {
     const form = await screen.findByTestId('sf-join');
     expect(screen.getByTestId('sf-status').textContent).toMatch(/^Round 1 · deadline /);
     await userEvent.type(within(form).getByLabelText('Team name'), 'Shark Attack');
+    // Never filled in from the email address: it is shown on the public Leaderboard.
+    expect(within(form).getByLabelText('Manager name')).toHaveValue('');
+    await userEvent.type(within(form).getByLabelText('Manager name'), 'chris');
     await userEvent.click(within(form).getByRole('button', { name: 'Join' }));
     await waitFor(() => expect(joinSeason).toHaveBeenCalledWith(1, 'Shark Attack', 'chris'));
   });
