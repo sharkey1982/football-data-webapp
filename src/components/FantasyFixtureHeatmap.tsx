@@ -81,10 +81,13 @@ export default function FantasyFixtureHeatmap({
   rows,
   matchweeks,
   metric,
+  columnPrefix = 'GW',
 }: {
   rows: FantasyHeatmapRow[];
   matchweeks: number[];
   metric: FantasyMetric;
+  /** Column heading before each number: GW for FPL, R (round) for a league. */
+  columnPrefix?: string;
 }) {
   return (
     <div className="overflow-x-auto border border-chalk-300 rounded-lg bg-white">
@@ -96,7 +99,7 @@ export default function FantasyFixtureHeatmap({
             </th>
             {matchweeks.map((mw) => (
               <th key={mw} className="text-xs font-mono font-medium text-ink-500 px-1 py-1.5 min-w-[4rem]">
-                GW{mw}
+                {columnPrefix}{mw}
               </th>
             ))}
           </tr>
@@ -134,7 +137,7 @@ export default function FantasyFixtureHeatmap({
                       difficultyTextClass(cell.difficulty),
                     ].join(' ')}
                     style={{ backgroundColor: difficultyColor(cell.difficulty) }}
-                    title={`GW${mw}: ${row.team_name} ${cell.is_home ? 'vs' : '@'} ${cell.opponent_name} -- ${METRIC_LABEL[metric]} ${formatMetricValue(metric, cell.value)}${cell.disagreement ? ` (${cell.disagreement})` : ''}`}
+                    title={`${columnPrefix}${mw}: ${row.team_name} ${cell.is_home ? 'vs' : '@'} ${cell.opponent_name} -- ${METRIC_LABEL[metric]} ${formatMetricValue(metric, cell.value)}${cell.disagreement ? ` (${cell.disagreement})` : ''}`}
                   >
                     <div className="leading-tight font-semibold">
                       {cell.opponent_name.slice(0, 3).toUpperCase()} - {cell.is_home ? 'H' : 'A'}

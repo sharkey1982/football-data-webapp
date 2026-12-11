@@ -45,6 +45,7 @@ const WhatHappenedNextPage = lazy(() => import('./pages/football/WhatHappenedNex
 const HistoricPacePage = lazy(() => import('./pages/football/HistoricPacePage'));
 const LeaguesPage = lazy(() => import('./pages/football/LeaguesPage'));
 const LeagueIndexPage = lazy(() => import('./pages/football/LeagueIndexPage'));
+const LeagueHeatMapPage = lazy(() => import('./pages/football/LeagueHeatMapPage'));
 const LeagueSeasonPage = lazy(() => import('./pages/football/LeagueSeasonPage'));
 const ClubSeasonPage = lazy(() => import('./pages/football/ClubSeasonPage'));
 const RecordsPage = lazy(() => import('./pages/football/RecordsPage'));
@@ -293,6 +294,14 @@ export default function App() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <HistoricPacePage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="football/fixture-heat-map"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <LeagueHeatMapPage />
               </Suspense>
             }
           />

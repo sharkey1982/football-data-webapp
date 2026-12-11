@@ -19,6 +19,7 @@ import {
   type LeagueIndexData,
 } from '../../lib/leagueSeasonApi';
 import NotFoundPage from '../NotFoundPage';
+import { HEAT_MAP_LEAGUES, LEAGUE_HEAT_MAP_PATH } from '../../lib/leagueHeatMap';
 import LeagueTitleRace from '../../components/history/LeagueTitleRace';
 
 export default function LeagueIndexPage({ initialData }: { initialData?: LeagueIndexData }) {
@@ -55,6 +56,11 @@ export default function LeagueIndexPage({ initialData }: { initialData?: LeagueI
       {data && (
         <>
           <p className="text-ink-900 max-w-prose" data-testid="league-summary">{leagueIndexSentence(data)}</p>
+          {HEAT_MAP_LEAGUES.some((l) => l.slug === data.league.slug) && (
+            <p className="text-sm">
+              <Link data-testid="league-heat-map-link" to={`${LEAGUE_HEAT_MAP_PATH}?league=${data.league.slug}`} className="text-pitch-800 underline underline-offset-2">{`${data.league.name} fixture heat map: who has the kindest run`}</Link>
+            </p>
+          )}
           <p className="text-sm">
             <Link to={`/football/records/${data.league.slug}`} className="text-pitch-800 underline underline-offset-2">{`${data.league.name} records: most points, longest runs, biggest wins`}</Link>
           </p>

@@ -106,6 +106,7 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
           "Forecasts from a Dixon-Coles model fitted on real results \u2014 and an honest account of how accurate they've been. A prediction is only worth reading next to its track record.",
         links: [
           { label: 'Results Projections', to: '/football/projections', blurb: 'Predicted scorelines for every upcoming fixture.' },
+          { label: 'Fixture Heat Map', to: '/football/fixture-heat-map', blurb: 'Which teams have the kindest run of fixtures, in the Championship and every other league we predict.' },
           { label: 'Team Strength', to: '/team-strength', blurb: 'Every club\u2019s attack and defence rating, with projected against actual.' },
           { label: 'Head to Heads', to: '/preview', blurb: 'Pick any two teams for a full head-to-head and prediction.' },
           { label: 'Model Accuracy', to: '/football/model-accuracy', blurb: 'How the predictions have actually performed \u2014 calibration, hit rate and the baselines.' },
@@ -357,7 +358,7 @@ export type HubGroup = { name: string; paths: string[] };
 
 export const HUB_GROUPS: Partial<Record<ThemeKey, HubGroup[]>> = {
   football: [
-    { name: 'This week', paths: ['/fixtures', '/football/projections', '/tv-guide'] },
+    { name: 'This week', paths: ['/fixtures', '/football/projections', '/football/fixture-heat-map', '/tv-guide'] },
     { name: 'Teams & tables', paths: ['/table', '/teams', '/preview', '/football/local-clubs'] },
     { name: 'History', paths: ['/football/leagues', '/football/records', '/football/history/trends', '/football/history/scorelines', '/football/history'] },
     {
