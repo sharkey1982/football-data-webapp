@@ -26,6 +26,7 @@ import { getInjuryReport, STATUS_LABEL, type InjuryRow } from '../lib/injuryApi'
 import { loadReportList, reportPath, type ReportListEntry } from '../lib/fplGameweekReport';
 import { PlayerLink } from '../components/EntityLinks';
 import { HubCard, HubNote, HubPageList, HubPlayStrip, HubSkeleton, HUB_LINK } from '../components/hub/HubParts';
+import { BEAT_THE_SHARK } from '../components/GameCard';
 import { PopularTools } from '../components/hub/PopularTools';
 import EmailSignup from '../components/EmailSignup';
 import { MyLiveScore } from '../components/fpl/MyLiveScore';
@@ -307,7 +308,7 @@ export default function FplHub() {
 
       <HubPageList title="All FPL pages" groups={hubGroups('fpl')} />
 
-      <HubPlayStrip trivia={trivia} />
+      <HubPlayStrip trivia={trivia} game={BEAT_THE_SHARK.fantasy} />
     </div>
   );
 }

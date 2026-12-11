@@ -17,7 +17,7 @@ import { useDocumentHead } from '../hooks/useDocumentHead';
 export const PRIVACY_TITLE = 'Privacy notice';
 export const PRIVACY_DESCRIPTION = 'What FixtureShark collects for its FPL email and analytics, why, how long it is kept, and your rights.';
 export const PRIVACY_CONTACT = 'privacy@fixtureshark.com';
-export const PRIVACY_UPDATED = '22 November 2026';
+export const PRIVACY_UPDATED = '11 December 2026';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -90,6 +90,19 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
+      <Section title="Shark Fantasy">
+        <p className={P}>If you sign in to play Shark Fantasy, our free fantasy game, we store:</p>
+        <ul className={LI}>
+          <li>your email address, to send your sign-in links and recognise you when you return;</li>
+          <li>the team name and manager name you choose, which everyone can see on the game&rsquo;s Leaderboard;</li>
+          <li>your picks, transfers and points.</li>
+        </ul>
+        <p className={P}>
+          We never show your email address to other players and don&rsquo;t send you anything except the sign-in links you
+          ask for. To delete your account and your game data, email us (see Contact).
+        </p>
+      </Section>
+
       <Section title="Who handles it for us">
         <p className={P}>
           Our database is run by Supabase. The emails are sent by Resend, which processes your address on our behalf. Resend
@@ -100,9 +113,10 @@ export default function PrivacyPage() {
 
       <Section title="How long we keep it">
         <p className={P}>
-          Until you unsubscribe. After that your address and choices are deleted within 30 days. Every email has a one-click
+          The FPL email: until you unsubscribe. After that your address and choices are deleted within 30 days. Every email has a one-click
           unsubscribe link, and a link to change your choices (including removing your FPL team ID, club or watchlist).
         </p>
+        <p className={P}>Shark Fantasy: until you ask us to delete your account. Records of sign-in requests are kept for 30 days.</p>
       </Section>
 
       <Section title="Analytics and cookies">

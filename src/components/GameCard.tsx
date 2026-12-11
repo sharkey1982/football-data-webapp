@@ -18,6 +18,13 @@ export interface BeatTheSharkGame {
 }
 
 export const BEAT_THE_SHARK = {
+  // Fantasy league in the Beat the Shark world, open to everyone since 11 Dec 2026.
+  fantasy: {
+    href: '/shark-fantasy',
+    title: 'Shark Fantasy',
+    blurb: 'FPL rules, fictional clubs: pick eleven, captain one, and take on the Shark\u2019s bots every Sunday. Free.',
+    kicker: 'Play · every Sunday',
+  },
   football: {
     href: '/play/beat-the-shark/',
     title: 'Beat the Shark',

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SortableTable, { type Column } from '../../components/SortableTable';
-import { joinSeason, saveTeam, type SeasonData, type SfEntryRound, type SfMyTeam, type SfPlayer, type SfRound, type SfSeason } from '../../lib/sharkFantasyApi';
+import { joinSeason, requestPlaySignIn, saveTeam, type SeasonData, type SfEntryRound, type SfMyTeam, type SfPlayer, type SfRound, type SfSeason } from '../../lib/sharkFantasyApi';
 import { addPlayer, canAdd, emptyDraft, fromSaved, moveBench, removePlayer, setCaptain, setVice, suggest, summarise, swap, toSave, type Draft } from '../../lib/sharkFantasyDraft';
 import type { PlayerInfo } from '../../sharkfantasy/fantasy/squad';
 import { rulesFor, type GameRules } from '../../sharkfantasy/fantasy/rules';
@@ -19,15 +19,16 @@ interface Props {
 
 export default function TeamTab({ season, data, mine, myRounds, round, signedIn, email, onChanged }: Props) {
   const open = round?.state === 'open';
-  if (!signedIn) return <p className="text-sm text-ink-700"><Link to="/login" className="underline">Sign in</Link> to play.</p>;
+  if (!signedIn) return <SignInForm />;
   if (!mine) return open ? <JoinForm season={season} email={email} onJoined={onChanged} /> : <p className="text-sm text-ink-700">Joining opens again when the next round opens.</p>;
   if (!open) return <LockedView data={data} mine={mine} myRounds={myRounds} round={round} />;
   return <Editor season={season} data={data} mine={mine} myRounds={myRounds} round={round!} onSaved={onChanged} />;
 }
 
-function JoinForm({ season, email, onJoined }: { season: SfSeason; email: string; onJoined: () => Promise<void> }) {
+function JoinForm({ season, onJoined }: { season: SfSeason; email?: string; onJoined: () => Promise<void> }) {
   const [team, setTeam] = useState('');
-  const [name, setName] = useState(email.split('@')[0] ?? '');
+  // Shown on the public Leaderboard, so never filled in from the email address.
+  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const submit = async (e: React.FormEvent) => {
@@ -42,6 +43,7 @@ function JoinForm({ season, email, onJoined }: { season: SfSeason; email: string
       <label className="block text-sm space-y-1"><span className="text-ink-500">Team name</span>
         <input required maxLength={40} className="w-full border border-chalk-300 rounded px-2 py-1" value={team} onChange={(e) => setTeam(e.target.value)} />
       </label>
+      <p className="text-sm text-ink-700">Your team name and manager name appear on the public Leaderboard; your email address never does.</p>
       <label className="block text-sm space-y-1"><span className="text-ink-500">Manager name</span>
         <input required maxLength={40} className="w-full border border-chalk-300 rounded px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} />
       </label>
@@ -206,5 +208,35 @@ function Market({ data, draft, round, canAddId, onAdd }: { data: SeasonData; dra
       </div>
       <SortableTable columns={cols} rows={rows} rowKey={(p) => p.player_id} initialSort={{ key: 'xp', dir: 'desc' }} testId="sf-market-table" />
     </section>
+  );
+}
+
+/** Sign in by email link (11 Dec 2026): the play-signin function creates the
+ * account if needed and emails a one-time link back to this page. */
+function SignInForm() {
+  const [email, setEmail] = useState('');
+  const [website, setWebsite] = useState('');
+  const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'invalid' | 'error'>('idle');
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState('busy');
+    try { const r = await requestPlaySignIn(email.trim(), website); setState(r === 'sent' ? 'sent' : r === 'invalid' ? 'invalid' : 'error'); }
+    catch { setState('error'); }
+  };
+  if (state === 'sent') {
+    return <p className="text-sm text-ink-700" data-testid="sf-signin-sent">Check your email: we&rsquo;ve sent a link to <b>{email.trim()}</b>. Open it on this device to sign in and pick your team. It works once, for an hour.</p>;
+  }
+  return (
+    <form onSubmit={submit} className="max-w-md space-y-3" data-testid="sf-signin">
+      <p className="text-sm text-ink-700">Free to play. Put in your email and we&rsquo;ll send you a link to sign in: no password. We use it only to sign you in (<Link to="/privacy" className="underline">privacy</Link>).</p>
+      <label className="block text-sm space-y-1"><span className="text-ink-500">Email</span>
+        <input type="email" required autoComplete="email" className="w-full border border-chalk-300 rounded px-2 py-1" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </label>
+      <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} />
+      <button type="submit" disabled={state === 'busy' || !email.trim()} className="px-4 py-2 rounded bg-pitch-900 text-amber-400 font-bold text-sm disabled:opacity-50">Email me a sign-in link</button>
+      {state === 'invalid' && <p className="text-sm text-loss-700" role="alert">That doesn&rsquo;t look like an email address.</p>}
+      {state === 'error' && <p className="text-sm text-loss-700" role="alert">We couldn&rsquo;t send the email just now. Try again in a few minutes.</p>}
+      <p className="text-xs text-ink-500">Already have an account? <Link to="/login" className="underline">Sign in with a password</Link>.</p>
+    </form>
   );
 }

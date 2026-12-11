@@ -368,11 +368,11 @@ export default function AppLayout() {
           { to: BEAT_THE_SHARK.nationsCup.href, label: 'Tennis: Nations Cup', matchPrefix: BEAT_THE_SHARK.nationsCup.href, external: true },
         ],
       },
-      // Shark Fantasy: admins only while the prototype runs (Phase 3).
-      ...(isAdmin ? [{
+      // Shark Fantasy: open to everyone since 11 Dec 2026 (was admins only).
+      {
         label: 'Fantasy',
         items: [{ to: '/shark-fantasy', label: 'Shark Fantasy', matchPrefix: '/shark-fantasy' }],
-      }] : []),
+      },
       {
         label: 'Learn: odds and probability',
         items: [

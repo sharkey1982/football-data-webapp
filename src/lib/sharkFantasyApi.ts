@@ -3,8 +3,8 @@
 //
 // Reads the public sf_* views and calls the two functions a signed-in manager
 // may use (sf_join, sf_save_team). Everything else in the sf schema is the
-// round runner's (service role). While a universe is not public, the views
-// return rows only to admins (RLS), so a non-admin simply sees nothing.
+// round runner's (service role). Only public universes are visible to
+// everyone (the weekly league since 11 Dec 2026); test leagues stay admin-only.
 // ============================================================================
 
 import { supabase } from './supabase';
@@ -88,3 +88,20 @@ export const saveTeam = (seasonId: number, p: { picks: { player_id: string; slot
   rpc<SaveResult>('sf_save_team', { p_season: seasonId, p });
 
 export const money = (tenths: number) => (tenths / 10).toFixed(1);
+
+// ---- Sign-in for players (11 Dec 2026) ------------------------------------
+// The play-signin edge function emails a link to /shark-fantasy?sf_login=<token>;
+// the page exchanges the token for a session.
+const PLAY_SIGNIN_URL = `${String(import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '')}/functions/v1/play-signin`;
+
+export async function requestPlaySignIn(email: string, website = ''): Promise<'sent' | 'invalid' | 'busy'> {
+  const res = await fetch(PLAY_SIGNIN_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, website }) });
+  if (res.status === 400) return 'invalid';
+  if (!res.ok) return 'busy';
+  return 'sent';
+}
+
+export async function exchangePlayToken(token: string): Promise<string | null> {
+  const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: 'magiclink' });
+  return error ? 'That sign-in link has expired or was already used. Ask for a new one below.' : null;
+}
