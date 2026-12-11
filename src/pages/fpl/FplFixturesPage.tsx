@@ -8,7 +8,8 @@
 // ============================================================================
 
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import FantasyFixtures from '../FantasyFixtures';
 import { useDocumentHead } from '../../hooks/useDocumentHead';
 import { TeamLink } from '../../components/EntityLinks';
 import { useTeamSlugs } from '../../lib/teamSlugs';
@@ -34,12 +35,7 @@ function Toggle<T extends string>({ value, options, onChange, label }: { value: 
   );
 }
 
-export default function FplFixturesPage() {
-  useDocumentHead({
-    title: 'FPL fixtures: gameweek difficulty with cup and European games',
-    description: 'Every Premier League side’s next FPL gameweeks coloured by expected goals, with League Cup, FA Cup and European midweek games, short rest and international breaks.',
-    path: '/fpl/fixtures',
-  });
+function FixturesGrid() {
   const slugs = useTeamSlugs();
   const [data, setData] = useState<GridData | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -64,12 +60,8 @@ export default function FplFixturesPage() {
   const last = useMemo(() => (data ? lastMidweek(data) : []), [data]);
 
   return (
-    <article className="space-y-6">
+    <div className="space-y-6">
       <header>
-        <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to="/fpl/start" className="hover:underline">FPL</Link> &middot; <Link to="/fpl/start/predict" className="hover:underline">Predict</Link>
-        </p>
-        <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">Fixtures</h1>
         <p className="text-ink-700 mt-2 max-w-prose">
           Each side’s next gameweeks, coloured by the goals they are expected to score (attack) or concede (defence),
           with cup and European games in between. A <span className="font-mono text-xs bg-amber-100 text-amber-900 rounded px-1">3d</span> badge
@@ -215,6 +207,51 @@ export default function FplFixturesPage() {
           </section>
         </div>
       )}
+    </div>
+  );
+}
+
+/** /fpl/fixtures: one page for FPL fixture difficulty (Chris, 11 Dec 2026:
+ * "rationalise and align the site content"). Two views: gameweeks with the
+ * cup and European games between them, and the heat map with FPL's own FDR
+ * and any gameweek range (formerly /fantasy, which now redirects here). */
+export default function FplFixturesPage() {
+  const [params, setParams] = useSearchParams();
+  const heat = params.get('view') === 'heat-map';
+  useDocumentHead({
+    title: heat ? 'FPL fixture heat map: kindest and toughest runs' : 'FPL fixtures: gameweek difficulty with cup and European games',
+    description: heat
+      ? 'Every Premier League side ranked by its next FPL gameweeks: expected goals, clean sheet chances or FPL’s own difficulty ratings.'
+      : 'Every Premier League side’s next FPL gameweeks coloured by expected goals, with League Cup, FA Cup and European midweek games, short rest and international breaks.',
+    path: '/fpl/fixtures',
+  });
+  const tab = (v: 'grid' | 'heat-map', label: string) => {
+    const on = (v === 'heat-map') === heat;
+    return (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={on}
+        onClick={() => setParams(v === 'heat-map' ? { view: 'heat-map' } : {}, { replace: true })}
+        className={`px-3 py-1.5 text-sm font-medium border-b-2 ${on ? 'border-pitch-800 text-ink-900' : 'border-transparent text-ink-500 hover:text-ink-900'}`}
+      >
+        {label}
+      </button>
+    );
+  };
+  return (
+    <article className="space-y-4">
+      <header>
+        <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
+          <Link to="/fpl/start" className="hover:underline">FPL</Link> &middot; <Link to="/fpl/start/predict" className="hover:underline">Predict</Link>
+        </p>
+        <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">Fixtures</h1>
+      </header>
+      <div role="tablist" aria-label="Fixtures view" className="flex gap-1 border-b border-chalk-300">
+        {tab('grid', 'Gameweeks and cup games')}
+        {tab('heat-map', 'Heat map and FDR')}
+      </div>
+      {heat ? <FantasyFixtures embedded /> : <FixturesGrid />}
     </article>
   );
 }

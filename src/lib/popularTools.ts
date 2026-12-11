@@ -28,7 +28,7 @@ export const POPULAR_TOOLS: PopularTool[] = [
   { id: 'optimal-squad', label: 'Optimal Squad', to: '/fpl/optimal-squad', blurb: 'The best 15 the model can pick for your budget.', section: 'fpl' },
   { id: 'fpl-fixtures', label: 'FPL Fixtures', to: '/fpl/fixtures', blurb: 'Fixture difficulty, with midweek cup and European games.', section: 'fpl' },
   { id: 'league-table', label: 'League Table', to: '/table', blurb: 'Standings from results, deductions included.', section: 'football' },
-  { id: 'match-predictions', label: 'Match Predictions', to: '/football/projections', blurb: 'Predicted scorelines for every upcoming game.', section: 'football' },
+  { id: 'match-predictions', label: 'Match Predictions', to: '/fixtures', blurb: 'Predicted scorelines for every upcoming game.', section: 'football' },
 ];
 
 /** The row for a page: its own section's tools first, order kept within each. */

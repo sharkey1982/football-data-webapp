@@ -23,7 +23,7 @@ const DEFAULT_RANK_WINDOW = 10;
 /** Mark a cell when the market and Dixon-Coles differ by more than this share. */
 const DISAGREEMENT_SHARE = 0.2;
 
-export default function FantasyFixtures() {
+export default function FantasyFixtures({ embedded = false }: { embedded?: boolean } = {}) {
   const [seasonLabel, setSeasonLabel] = useState<string | null>(null);
   const [leagueId, setLeagueId] = useState<number | null>(null);
   const [data, setData] = useState<FantasyFixtureData | null>(null);
@@ -267,7 +267,7 @@ export default function FantasyFixtures() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-display uppercase tracking-wide text-2xl text-ink-900">Fixture Heat Map</h1>
+        {!embedded && <h1 className="font-display uppercase tracking-wide text-2xl text-ink-900">Fixture Heat Map</h1>}
         <p className="text-sm text-ink-500 mt-1">
           Premier League{seasonLabel ? ` \u2022 ${seasonLabel}` : ''} &mdash; teams ranked easiest to hardest for the
           fixtures you select below.

@@ -158,7 +158,7 @@ export default function LeagueHeatMapPage() {
             {basis === 'model'
               ? 'Goals come from betting prices where the match is priced, otherwise from our Dixon-Coles model.'
               : 'Goals come from our Dixon-Coles model, built from results.'}{' '}
-            <Link to="/football/projections" className="text-pitch-800 underline underline-offset-2">Every predicted scoreline</Link>
+            <Link to="/fixtures" className="text-pitch-800 underline underline-offset-2">Every predicted scoreline</Link>
           </p>
         </>
       )}

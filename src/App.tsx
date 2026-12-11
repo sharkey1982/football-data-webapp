@@ -87,7 +87,6 @@ const FixtureChangesPage = lazy(() => import('./pages/FixtureChangesPage'));
 const TeamStrengthPage = lazy(() => import('./pages/TeamStrengthPage'));
 const ResultsData = lazy(() => import('./pages/ResultsData'));
 const SourceData = lazy(() => import('./pages/SourceData'));
-const FantasyFixtures = lazy(() => import('./pages/FantasyFixtures'));
 // Lazy (18 Oct 2026): a static import put the whole International data layer
 // (intlApi + intlStats, ~55 KB of source) into the entry bundle of every page.
 const IntlGenderScope = lazy(() => import('./components/intl/IntlGenderScope'));
@@ -102,6 +101,12 @@ const OptimalSquadPage = lazy(() => import('./pages/fpl/OptimalSquadPage'));
 const SquadCheckPage = lazy(() => import('./pages/fpl/SquadCheckPage'));
 const FplLivePage = lazy(() => import('./pages/fpl/FplLivePage'));
 // Squad Check was renamed Rate My Team (30 Sep 2026); keep ?id= on old links.
+/** Client-side twin of a netlify.toml 301 for a merged page: keeps the
+ * query string (league, season, team filters) on the way. */
+function RedirectKeepQuery({ to }: { to: string }) {
+  const { search } = useLocation();
+  return <Navigate to={`${to}${search}`} replace />;
+}
 function SquadCheckRedirect() {
   const { search } = useLocation();
   return <Navigate to={`/fpl/rate-my-team${search}`} replace />;
@@ -459,14 +464,7 @@ export default function App() {
               </Suspense>
             }
           />
-          <Route
-            path="football/projections"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <GameweekBrowser variant="projections" />
-              </Suspense>
-            }
-          />
+          <Route path="football/projections" element={<RedirectKeepQuery to="/fixtures" />} />
           <Route
             path="my"
             element={
@@ -691,14 +689,7 @@ export default function App() {
               </Suspense>
             }
           />
-          <Route
-            path="fantasy"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <FantasyFixtures />
-              </Suspense>
-            }
-          />
+          <Route path="fantasy" element={<Navigate to="/fpl/fixtures?view=heat-map" replace />} />
           <Route
             path="fpl"
             element={

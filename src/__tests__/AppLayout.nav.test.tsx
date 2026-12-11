@@ -127,7 +127,8 @@ describe('AppLayout main nav', () => {
     expect(lit(r.getByRole('link', { name: 'Player Projections' }))).toBe(true);
     expect(lit(r.getByRole('link', { name: 'Match Projections' }))).toBe(false);
     expect(lit(r.getByRole('link', { name: 'Optimiser' }))).toBe(false);
-    expect(r.getByRole('link', { name: 'Fixture Heat Map' })).toBeInTheDocument();
+    // The heat map is a tab of Fixtures since 11 Dec 2026.
+    expect(r.getByRole('link', { name: 'Fixtures' })).toHaveAttribute('href', '/fpl/fixtures');
   });
 
   it('Team Strength is a Football page: visiting it lights Club and the page in the row', () => {

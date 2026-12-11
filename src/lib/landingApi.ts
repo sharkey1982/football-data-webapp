@@ -479,7 +479,7 @@ export async function getFixtureRunTrivia(): Promise<TriviaFact | null> {
     question: `Gameweeks ${gw.matchweek}\u2013${last}: whose fixtures promise the most goals?`,
     ...shuffleFact(totals.map((t) => t.name), win, totals.map((t) => `${t.xg.toFixed(1)} expected goals`)),
     explanation: `${joined(win.map((i) => totals[i].name))} \u2014 ${totals[0].xg.toFixed(1)} expected goals across Gameweeks ${gw.matchweek}\u2013${last}.`,
-    link: { to: '/fantasy', label: 'See the Fixture Heat Map' },
+    link: { to: '/fpl/fixtures?view=heat-map', label: 'See the Fixture Heat Map' },
   };
 }
 
