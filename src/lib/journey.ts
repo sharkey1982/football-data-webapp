@@ -77,7 +77,7 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
         intro:
           "Everything that has actually happened. Every match by division or by team, the full archive, and how the divisions compare. No model involved \u2014 just the record.",
         links: [
-          { label: 'Fixtures & Results', to: '/fixtures', blurb: 'Every match, filterable by division, season and team.', exact: true },
+          { label: 'Fixtures & Results', to: '/fixtures', blurb: 'Every result, and our predicted score for every match to come, by division or team.', exact: true },
           { label: 'TV Guide', to: '/tv-guide', blurb: 'Every upcoming fixture with a confirmed UK broadcast, in order.' },
           { label: 'League Table', to: '/table', blurb: 'Standings computed from results, including point deductions.' },
           { label: 'Your Team', to: '/teams', blurb: 'One club at a time \u2014 form, history and head-to-head.', matchPrefix: ['/teams', '/football/teams'] },
@@ -105,7 +105,6 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
         intro:
           "Forecasts from a Dixon-Coles model fitted on real results \u2014 and an honest account of how accurate they've been. A prediction is only worth reading next to its track record.",
         links: [
-          { label: 'Results Projections', to: '/football/projections', blurb: 'Predicted scorelines for every upcoming fixture.' },
           { label: 'Fixture Heat Map', to: '/football/fixture-heat-map', blurb: 'Which teams have the kindest run of fixtures, in the Championship and every other league we predict.' },
           { label: 'Team Strength', to: '/team-strength', blurb: 'Every club\u2019s attack and defence rating, with projected against actual.' },
           { label: 'Head to Heads', to: '/preview', blurb: 'Pick any two teams for a full head-to-head and prediction.' },
@@ -169,7 +168,7 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
           { label: 'Player Projections', to: '/fpl/player-points', blurb: 'Every player, sortable, across a gameweek range.' },
           { label: 'Match Projections', to: '/fpl', blurb: 'Projected returns, gameweek by gameweek.', exact: true },
           // Fixture difficulty with cup and European games between gameweeks (Chris, 25 Oct 2026).
-          { label: 'Fixtures', to: '/fpl/fixtures', blurb: 'Every side’s next gameweeks by expected goals, with midweek cup games and rest days.' },
+          { label: 'Fixtures', to: '/fpl/fixtures', blurb: 'Every side’s next gameweeks by expected goals, with cup games, rest days and a heat map with FPL’s difficulty ratings.' },
           // Next to the projections it compares: up to five players side by
           // side, minutes included (Chris, 9 Oct 2026).
           { label: 'Compare Players', to: '/fpl/compare', blurb: 'Up to five players side by side: points, xG, minutes and fixtures.' },
@@ -188,7 +187,6 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
           // Heat map before the optimiser: you check the fixtures before
           // you pick a squad, not after.
           { label: 'Price Changes', to: '/fpl/price-risk', blurb: 'Who FPL\u2019s own predictor expects to rise or fall in price tonight.' },
-          { label: 'Fixture Heat Map', to: '/fantasy', blurb: 'Which teams have the kindest run of fixtures.' },
           { label: 'Rate My Team', to: '/fpl/rate-my-team', blurb: 'Enter your FPL ID: your squad against the model, and the transfers it rates most.' },
           { label: 'Optimiser', to: '/fpl/optimal-squad', blurb: 'The best squad the model can build under budget.', excludePrefix: '/fpl/optimal-squad-so-far' },
         ],
@@ -358,7 +356,7 @@ export type HubGroup = { name: string; paths: string[] };
 
 export const HUB_GROUPS: Partial<Record<ThemeKey, HubGroup[]>> = {
   football: [
-    { name: 'This week', paths: ['/fixtures', '/football/projections', '/football/fixture-heat-map', '/tv-guide'] },
+    { name: 'This week', paths: ['/fixtures', '/football/fixture-heat-map', '/tv-guide'] },
     { name: 'Teams & tables', paths: ['/table', '/teams', '/preview', '/football/local-clubs'] },
     { name: 'History', paths: ['/football/leagues', '/football/records', '/football/history/trends', '/football/history/scorelines', '/football/history'] },
     {
@@ -372,7 +370,7 @@ export const HUB_GROUPS: Partial<Record<ThemeKey, HubGroup[]>> = {
   fpl: [
     { name: 'This week', paths: ['/fpl/live', '/fpl/gameweek', '/fpl/team-of-the-week', '/fpl/in-the-papers', '/fpl/most-owned', '/fpl/price-risk', '/fpl/injuries', '/email'] },
     { name: 'Players', paths: ['/fpl/player-points', '/fpl/player-scout', '/fpl/compare', '/fpl/value', '/fpl/set-pieces', '/fpl/minutes', '/fpl/line-ups'] },
-    { name: 'Plan my team', paths: ['/fpl/rate-my-team', '/fpl/optimal-squad', '/fpl/fixtures', '/fantasy', '/fpl'] },
+    { name: 'Plan my team', paths: ['/fpl/rate-my-team', '/fpl/optimal-squad', '/fpl/fixtures', '/fpl'] },
     { name: 'History', paths: ['/fpl/optimal-squad-so-far', '/fpl/season-xi', '/fpl/articles'] },
     { name: 'Insights & model', paths: ['/fpl/formations', '/fpl/model-xi', '/fpl/scoring-rules'] },
   ],

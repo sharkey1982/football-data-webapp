@@ -161,6 +161,19 @@
   status = 301
   force = true
 
+# Merged pages (11 Dec 2026, site tidy after the redesign)
+[[redirects]]
+  from = "/football/projections"
+  to = "/fixtures"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/fantasy"
+  to = "/fpl/fixtures?view=heat-map"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/nfl/standings"
   to = "/nfl/table"

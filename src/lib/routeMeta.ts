@@ -199,13 +199,6 @@ export const STATIC_ROUTES: RouteMeta[] = [
     crumbs: [FOOTBALL],
   },
   {
-    path: '/football/projections',
-    title: 'Results Projections',
-    description:
-      'Predicted scorelines for upcoming fixtures across the English divisions, from a Dixon-Coles model fitted on real results.',
-    crumbs: [FOOTBALL],
-  },
-  {
     path: '/tv-guide',
     title: 'TV Guide',
     description: 'Upcoming football fixtures confirmed for UK TV or streaming, with the model\u2019s expected goals for each.',
@@ -377,7 +370,7 @@ export const STATIC_ROUTES: RouteMeta[] = [
   {
     path: '/fpl/fixtures',
     title: 'FPL Fixtures — gameweek difficulty with cup and European games',
-    description: 'Every Premier League side’s next FPL gameweeks coloured by expected goals, with League Cup, FA Cup and European midweek games, short rest and international breaks.',
+    description: 'Every Premier League side’s next FPL gameweeks coloured by expected goals, with cup and European midweek games and rest days, plus a heat map with FPL’s own difficulty ratings.',
     crumbs: [FPL],
   },
   {
@@ -467,12 +460,6 @@ export const STATIC_ROUTES: RouteMeta[] = [
     title: 'Championship fixture heat map',
     description: 'Every Championship team\u2019s next fixtures coloured by the goals expected for and against them, plus League One, League Two and more.',
     crumbs: [FOOTBALL],
-  },
-  {
-    path: '/fantasy',
-    title: 'FPL fixture heat map',
-    description: 'Which teams have the kindest run of upcoming fixtures.',
-    crumbs: [FPL],
   },
   {
     path: '/nfl',

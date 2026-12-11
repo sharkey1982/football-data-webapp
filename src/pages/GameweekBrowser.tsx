@@ -231,37 +231,26 @@ function FixtureScoreCell({
  * copy would mean a third fixture list to keep consistent with the other
  * two -- the thing that has already gone wrong twice here with nav
  * labels and route lists. */
-export default function GameweekBrowser({ variant = 'archive' }: { variant?: 'archive' | 'projections' } = {}) {
-  const isProjections = variant === 'projections';
+export default function GameweekBrowser() {
+  // One fixtures page (11 Dec 2026): Results Projections (/football/projections)
+  // now redirects here, so every upcoming match shows its full prediction.
   const teamSlugs = useTeamSlugs();
   const [fitRhos, setFitRhos] = useState<Map<number, number>>(new Map());
   // Only needed in projections mode -- the archive view shows results,
   // and fetching a lookup nothing reads would be waste on every visit.
   useEffect(() => {
-    if (!isProjections) return;
     getFitRunRhos()
       .then(setFitRhos)
       .catch(() => setFitRhos(new Map()));
-  }, [isProjections]);
-  const rhoFor = isProjections
-    ? (fx: FixtureWithNames) =>
-        fx.prediction_fit_run_id != null ? fitRhos.get(fx.prediction_fit_run_id) ?? null : null
-    : undefined;
-  useDocumentHead(
-    isProjections
-      ? {
-          title: 'Results Projections',
-          description:
-            'Predicted scorelines for upcoming fixtures across the English divisions, from a Dixon-Coles model fitted on real results.',
-          path: '/football/projections',
-        }
-      : {
-          title: 'Fixtures, Results & League Predictions',
-          description:
-            'Browse football fixtures and results by division or team, with Dixon-Coles expected-goals predictions for upcoming matches.',
-          path: '/fixtures',
-        }
-  );
+  }, []);
+  const rhoFor = (fx: FixtureWithNames) =>
+    fx.prediction_fit_run_id != null ? fitRhos.get(fx.prediction_fit_run_id) ?? null : null;
+  useDocumentHead({
+    title: 'Fixtures, results and predictions',
+    description:
+      'Every football fixture and result by division or team, with the predicted score, win chances, over 2.5 and both teams to score for every upcoming match.',
+    path: '/fixtures',
+  });
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -293,7 +282,7 @@ export default function GameweekBrowser({ variant = 'archive' }: { variant?: 'ar
   // expanded matchweek -- the browser groups a whole season, so a
   // per-matchweek fetch would fire again on every expand.
   useEffect(() => {
-    if (isProjections || leagueId == null || seasonId == null) {
+    if (leagueId == null || seasonId == null) {
       setH2h(new Map());
       return;
     }
@@ -308,7 +297,7 @@ export default function GameweekBrowser({ variant = 'archive' }: { variant?: 'ar
     return () => {
       cancelled = true;
     };
-  }, [isProjections, leagueId, seasonId]);
+  }, [leagueId, seasonId]);
 
 
   const filteredLeagues = useMemo(() => {
@@ -865,30 +854,16 @@ export default function GameweekBrowser({ variant = 'archive' }: { variant?: 'ar
       <FixtureChangeNotice />
       <div>
         <div className="flex items-baseline gap-2 flex-wrap">
-          <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-wide">
-            {isProjections ? 'Results Projections' : 'Fixtures'}
-          </h1>
-          {isProjections && (
-            <p className="text-sm text-ink-500 mt-1 max-w-prose">
-              Predicted scorelines for fixtures still to be played, from the Dixon-Coles model. Matches already played
-              show the real result instead &mdash; the same browser, looking forward.
-            </p>
-          )}
-          {isProjections && (
-            <p className="text-xs text-ink-500 mt-1 max-w-prose">
-              Under each scoreline: <strong>home / draw / away</strong> win chance, then over 2.5 goals and both teams to
-              score. All four come from the same score grid as the scoreline, so they can&rsquo;t disagree with it.{' '}
-              <Link to="/football/model-accuracy" className="text-pitch-800 underline underline-offset-2">
-                How accurate have these been?
-              </Link>
-            </p>
-          )}
+          <h1 className="font-display text-3xl sm:text-4xl uppercase tracking-wide">Fixtures</h1>
           {lastRefresh && (
             <span className="text-xs text-ink-500 font-mono">Updated {formatRefreshDate(lastRefresh)}</span>
           )}
         </div>
         <p className="text-ink-500 mt-1">
-          Browse fixtures by division or by team, then jump straight into a full stats comparison.{' '}
+          Results so far and our prediction for every match to come. Under each predicted score: <strong>home / draw / away</strong>{' '}
+          win chance, then over 2.5 goals and both teams to score, all from the same model.{' '}
+          <Link to="/football/model-accuracy" className="text-pitch-800 underline underline-offset-2">How accurate have these been?</Link>{' '}
+          &middot;{' '}
           <Link to="/fixtures/changes" className="text-pitch-800 underline underline-offset-2">Fixture changes</Link>
         </p>
       </div>
@@ -1222,7 +1197,7 @@ export default function GameweekBrowser({ variant = 'archive' }: { variant?: 'ar
                       <span className={['truncate font-medium min-w-0', competitionTextClass(f.competition_type)].join(' ')}>
                         <TeamLink slug={teamSlugs.get(f.home_team_id)} from="fixtures">{f.home_team_name}</TeamLink>
                       </span>
-                      <FixtureScoreCell f={f} rhoFor={rhoFor} h2h={!isProjections ? h2h.get(f.fixture_id) : undefined} />
+                      <FixtureScoreCell f={f} rhoFor={rhoFor} h2h={h2h.get(f.fixture_id)} />
                       <span className={['truncate font-medium text-right min-w-0', competitionTextClass(f.competition_type)].join(' ')}>
                         <TeamLink slug={teamSlugs.get(f.away_team_id)} from="fixtures">{f.away_team_name}</TeamLink>
                       </span>
@@ -1377,9 +1352,9 @@ export default function GameweekBrowser({ variant = 'archive' }: { variant?: 'ar
                               </span>
                             </span>
                             <div className="flex-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3 min-w-0">
-                              <span className="truncate font-medium min-w-0"><TeamLink slug={teamSlugs.get(f.home_team_id)} from={isProjections ? 'projections' : 'fixtures'}>{f.home_team_name}</TeamLink></span>
-                              <FixtureScoreCell f={f} rhoFor={rhoFor} h2h={!isProjections ? h2h.get(f.fixture_id) : undefined} />
-                              <span className="truncate font-medium text-right min-w-0"><TeamLink slug={teamSlugs.get(f.away_team_id)} from={isProjections ? 'projections' : 'fixtures'}>{f.away_team_name}</TeamLink></span>
+                              <span className="truncate font-medium min-w-0"><TeamLink slug={teamSlugs.get(f.home_team_id)} from="fixtures">{f.home_team_name}</TeamLink></span>
+                              <FixtureScoreCell f={f} rhoFor={rhoFor} h2h={h2h.get(f.fixture_id)} />
+                              <span className="truncate font-medium text-right min-w-0"><TeamLink slug={teamSlugs.get(f.away_team_id)} from="fixtures">{f.away_team_name}</TeamLink></span>
                             </div>
                             {/* A real anchor to the fixture's own canonical
                                 page. The row itself is a JS-only onClick,

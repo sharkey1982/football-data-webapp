@@ -54,7 +54,7 @@ const NAMED = [
   ['nfl-hub', '/nfl'], ['nfl-table', '/nfl/table'], ['nfl-fixtures', '/nfl/fixtures'], ['nfl-player-projections', '/nfl/player-projections'],
   ['tennis-hub', '/tennis'], ['tennis-results', '/tennis/results'], ['tennis-players', '/tennis/players'], ['tennis-grand-slams', '/tennis/grand-slams'],
   ['intl-hub', '/international'], ['intl-fixtures', '/international/fixtures'], ['intl-teams', '/international/teams'],
-  ['table', '/table'], ['team-strength', '/team-strength'], ['projections', '/football/projections'],
+  ['table', '/table'], ['team-strength', '/team-strength'], ['projections', '/fixtures'],
   // Range views (25 Oct 2026): a week's games on the fixtures list and the TV guide.
   ['fixtures-week', '/fixtures?range=week'], ['tv-guide-week', '/tv-guide?range=week'],
   // My FixtureShark preferences (25 Oct 2026).
