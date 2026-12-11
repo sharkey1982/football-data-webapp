@@ -463,6 +463,12 @@ export const STATIC_ROUTES: RouteMeta[] = [
     crumbs: [FPL],
   },
   {
+    path: '/football/fixture-heat-map',
+    title: 'Championship fixture heat map',
+    description: 'Every Championship team\u2019s next fixtures coloured by the goals expected for and against them, plus League One, League Two and more.',
+    crumbs: [FOOTBALL],
+  },
+  {
     path: '/fantasy',
     title: 'FPL fixture heat map',
     description: 'Which teams have the kindest run of upcoming fixtures.',
