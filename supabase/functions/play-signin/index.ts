@@ -66,7 +66,8 @@ Deno.serve(async (req) => {
   const email = String(admit.email);
 
   // An existing address answers "already registered": that is fine.
-  const { error: createError } = await sb.auth.admin.createUser({ email, email_confirm: true });
+  // app_metadata.source lets the sign-up guard on auth.users (private.reject_unlisted_signup) through.
+  const { error: createError } = await sb.auth.admin.createUser({ email, email_confirm: true, app_metadata: { source: "play-signin" } });
   if (createError && !/already|registered|exists/i.test(createError.message)) {
     console.error("createUser", createError.message);
     return json({ ok: false, reason: "error" }, 500);
