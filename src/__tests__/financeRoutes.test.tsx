@@ -37,22 +37,16 @@ describe('finance routes, through the real App', () => {
 
   it('/finance renders the index of clubs with published accounts', async () => {
     mocked.getFinanceIndex.mockResolvedValue(buildFinanceIndex([southendData()]));
-    visit('/finance');
+    visit('/football/finance');
     expect(await screen.findByRole('heading', { level: 1, name: 'The Boardroom' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Southend/ })).toHaveAttribute('href', '/football/teams/southend/finances');
   });
 
-  it('/finance/compare renders the club comparison', async () => {
+  it('/football/finance/compare renders the club comparison', async () => {
     mocked.getAllClubFinance.mockResolvedValue([southendData()]);
-    visit('/finance/compare');
+    visit('/football/finance/compare');
     expect(await screen.findByRole('heading', { level: 1, name: 'Compare Club Finances' })).toBeInTheDocument();
     expect(mocked.getAllClubFinance).toHaveBeenCalled();
   });
 
-  it('/football/finance is NOT the finance page (it belongs to the journey routes)', async () => {
-    visit('/football/finance');
-    await new Promise((r) => setTimeout(r, 50));
-    expect(mocked.getFinanceIndex).not.toHaveBeenCalled();
-    expect(mocked.getClubFinanceBySlug).not.toHaveBeenCalled();
-  });
 });

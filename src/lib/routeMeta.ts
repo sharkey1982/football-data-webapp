@@ -36,9 +36,8 @@ export function breadcrumbName(title: string): string {
 }
 
 const FOOTBALL = { name: 'Football', path: '/football' };
-const FPL = { name: 'Fantasy Premier League', path: '/fpl/start' };
+const FPL = { name: 'Fantasy Premier League', path: '/fpl' };
 const NFL = { name: 'NFL', path: '/nfl' };
-const TENNIS = { name: 'Tennis', path: '/tennis' };
 const INTERNATIONAL = { name: 'International', path: '/international' };
 const WOMEN_INTL = { name: 'Women', path: '/international/women' };
 
@@ -71,31 +70,19 @@ export const STATIC_ROUTES: RouteMeta[] = [
       'Results and fixtures across five English divisions, league tables, team ratings and Dixon-Coles match predictions.',
   },
   {
-    path: '/football/discover',
-    title: 'Discover — results, tables and the archive',
-    description: 'Every match by division or team, league tables, team histories and how the divisions compare.',
-    crumbs: [FOOTBALL],
-  },
-  {
-    path: '/football/predict',
-    title: 'Predict — match forecasts and team ratings',
-    description: 'Dixon-Coles predictions for upcoming fixtures, team attack and defence ratings, and how they have held up.',
-    crumbs: [FOOTBALL],
-  },
-  {
-    path: '/fixtures',
+    path: '/football/fixtures',
     title: 'Fixtures & results',
     description: 'Every fixture and result across the Premier League, Championship, League One, League Two and National League.',
     crumbs: [FOOTBALL],
   },
   {
-    path: '/table',
+    path: '/football/table',
     title: 'League tables',
     description: 'Standings computed from results, including manual point adjustments, for every division and season.',
     crumbs: [FOOTBALL],
   },
   {
-    path: '/teams',
+    path: '/football/teams',
     title: 'Your Team \u2014 club form, history and head-to-head',
     description: 'Form, history and head-to-head records for every club in the archive.',
     crumbs: [FOOTBALL],
@@ -107,10 +94,10 @@ export const STATIC_ROUTES: RouteMeta[] = [
     crumbs: [FOOTBALL],
   },
   {
-    path: '/fixtures/changes',
+    path: '/football/fixtures/changes',
     title: 'Fixture changes: kick-off moves in the last 30 days',
     description: 'Every fixture whose kick-off date or time has changed in the last 30 days: TV picks, postponements and rearrangements, from where it was to where it is now.',
-    crumbs: [FOOTBALL, { name: 'Fixtures', path: '/fixtures' }],
+    crumbs: [FOOTBALL, { name: 'Fixtures', path: '/football/fixtures' }],
   },
   {
     path: '/football/leagues',
@@ -193,13 +180,13 @@ export const STATIC_ROUTES: RouteMeta[] = [
     crumbs: [FOOTBALL],
   },
   {
-    path: '/results-data',
+    path: '/football/results-data',
     title: 'Raw Data \u2014 the full match archive',
     description: 'The full curated match archive, filterable by division, season and team, and exportable.',
     crumbs: [FOOTBALL],
   },
   {
-    path: '/tv-guide',
+    path: '/football/tv-guide',
     title: 'TV Guide',
     description: 'Upcoming football fixtures confirmed for UK TV or streaming, with the model\u2019s expected goals for each.',
     crumbs: [FOOTBALL],
@@ -223,7 +210,7 @@ export const STATIC_ROUTES: RouteMeta[] = [
     crumbs: [],
   },
   {
-    path: '/preview',
+    path: '/football/head-to-head',
     title: 'Head to Heads \u2014 compare any two teams',
     description: 'Pick any two teams for a head-to-head comparison and a Dixon-Coles prediction.',
     crumbs: [FOOTBALL],
@@ -243,31 +230,19 @@ export const STATIC_ROUTES: RouteMeta[] = [
     crumbs: [FPL],
   },
   {
-    path: '/team-strength',
+    path: '/football/team-strength',
     title: 'Team strength ratings',
     description: "Every club's attack and defence rating as expected goals, with projected against actual points.",
     crumbs: [FOOTBALL],
   },
   {
-    path: '/fpl/start',
+    path: '/fpl',
     title: 'Fantasy Premier League — projections and tools',
     description:
       'Player point projections, an optimal-squad picker, set-piece duty, injuries and the model behind them.',
   },
   {
-    path: '/fpl/start/discover',
-    title: 'Discover — FPL results, prices and rules',
-    description: 'Real gameweek returns, player prices and ownership, set-piece takers, injuries and the scoring rules.',
-    crumbs: [FPL],
-  },
-  {
-    path: '/fpl/start/predict',
-    title: 'Predict — FPL projections and optimal squads',
-    description: 'Projected points for every player, an optimiser under budget, and how the projections have scored.',
-    crumbs: [FPL],
-  },
-  {
-    path: '/fpl',
+    path: '/fpl/match-projections',
     title: 'Match Projections \u2014 FPL projected returns',
     description: 'Projected Fantasy Premier League returns, gameweek by gameweek.',
     crumbs: [FPL],
@@ -457,26 +432,14 @@ export const STATIC_ROUTES: RouteMeta[] = [
   },
   {
     path: '/football/fixture-heat-map',
-    title: 'Championship fixture heat map',
-    description: 'Every Championship team\u2019s next fixtures coloured by the goals expected for and against them, plus League One, League Two and more.',
+    title: 'Football fixture heat map',
+    description: 'Every team\u2019s next fixtures coloured by the goals expected for and against them, from the Premier League to League Two, plus Scotland and Serie A.',
     crumbs: [FOOTBALL],
   },
   {
     path: '/nfl',
     title: 'NFL \u2014 results, standings, UK TV and fantasy stats',
     description: 'Every NFL result since 2002, how to watch every game in the UK, the standings and the story of each season, and player stats for fantasy.',
-  },
-  {
-    path: '/nfl/discover',
-    title: 'Discover \u2014 NFL',
-    description: 'Everything that has actually happened in the NFL since 2002: every game, how to watch in the UK, the standings, each team and the story of every season.',
-    crumbs: [NFL],
-  },
-  {
-    path: '/nfl/predict',
-    title: 'Predict \u2014 NFL',
-    description: 'Projected fantasy points for every NFL player\u2019s next game, how well the projections test, and which defences give up the most to each position.',
-    crumbs: [NFL],
   },
   {
     path: '/nfl/tv-guide',
@@ -520,21 +483,9 @@ export const STATIC_ROUTES: RouteMeta[] = [
     description: 'Every ATP result since 2000 and every WTA result since 2007: day by day, player by player and season by season.',
   },
   {
-    path: '/tennis/discover',
-    title: 'Discover \u2014 Tennis',
-    description: 'Every tour-level result with rankings and the pre-match favourite, each player\u2019s record and titles, and the story of every season.',
-    crumbs: [TENNIS],
-  },
-  {
     path: '/international',
     title: 'International football \u2014 every result since 1872, nations and tournaments',
     description: 'Every men\u2019s international since 1872 and every women\u2019s since 1956: results and fixtures, every nation\u2019s record and rating, and every World Cup, Euro and Nations League.',
-  },
-  {
-    path: '/international/discover',
-    title: 'Discover \u2014 International football',
-    description: 'Every international since 1872 with the favourite on the day, each nation\u2019s record, rating and tournament history, and every World Cup, Euro and Nations League.',
-    crumbs: [INTERNATIONAL],
   },
   {
     path: '/international/fixtures',

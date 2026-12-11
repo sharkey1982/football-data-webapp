@@ -138,7 +138,7 @@ export default function TeamPage({ initialData }: { initialData?: TeamPageData }
     description: profile
       ? `Model ratings, results and predicted fixtures for ${profile.display_name}.`
       : 'Team ratings and fixtures.',
-    path: slug ? `/football/teams/${slug}` : '/teams',
+    path: slug ? `/football/teams/${slug}` : '/football/teams',
   });
 
   if (loading) return <p className="text-ink-500 font-mono text-sm">Loading&hellip;</p>;
@@ -149,7 +149,7 @@ export default function TeamPage({ initialData }: { initialData?: TeamPageData }
         <h1 className="font-display uppercase tracking-wide text-2xl text-ink-900">Team not found</h1>
         <p className="text-ink-700 mt-2">
           No team matches that address.{' '}
-          <Link to="/teams" className="text-pitch-800 underline underline-offset-2">
+          <Link to="/football/teams" className="text-pitch-800 underline underline-offset-2">
             Browse all teams
           </Link>
           .
@@ -421,13 +421,13 @@ export default function TeamPage({ initialData }: { initialData?: TeamPageData }
       <CommonQuestions faqs={answer.faqs} />
 
       <nav aria-label="Related pages" className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
-        <Link to="/teams" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/teams" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           Explore all teams
         </Link>
-        <Link to="/team-strength" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/team-strength" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           Team strength ratings
         </Link>
-        <Link to="/table" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/table" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           League table
         </Link>
       </nav>

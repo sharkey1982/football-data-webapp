@@ -288,7 +288,7 @@ export default function PriceRiskPage() {
         <Link to="/fpl/in-the-papers" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           What managers have already done
         </Link>
-        <Link to="/fpl/start/predict" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/fpl" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           More projections
         </Link>
       </nav>

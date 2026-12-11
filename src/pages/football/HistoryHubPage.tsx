@@ -144,13 +144,13 @@ export default function HistoryHubPage({ initialData }: { initialData?: HistoryH
       )}
 
       <nav aria-label="Related pages" className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
-        <Link to="/table" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/table" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           League tables
         </Link>
         <Link to="/football/leagues-compared" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           League Insights
         </Link>
-        <Link to="/teams" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/teams" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           Club histories
         </Link>
         <Link to="/football/history/trends" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">

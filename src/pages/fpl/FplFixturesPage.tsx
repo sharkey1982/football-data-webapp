@@ -243,7 +243,7 @@ export default function FplFixturesPage() {
     <article className="space-y-4">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to="/fpl/start" className="hover:underline">FPL</Link> &middot; <Link to="/fpl/start/predict" className="hover:underline">Predict</Link>
+          <Link to="/fpl" className="hover:underline">FPL</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">Fixtures</h1>
       </header>

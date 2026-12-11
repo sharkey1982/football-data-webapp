@@ -87,7 +87,7 @@ function writeReport() {
 // empty shell): how many words and whether an h1 each written file has, so
 // the build report shows a regression. Report only; never fails anything.
 const BODY_CHECK = [
-  '/tv-guide', '/team-strength', '/fpl', '/fpl/line-ups', '/fpl/injuries', '/preview', '/fpl/player-scout', '/fpl/live',
+  '/football/tv-guide', '/football/team-strength', '/fpl/match-projections', '/fpl/line-ups', '/fpl/injuries', '/football/head-to-head', '/fpl/player-scout', '/fpl/live',
   '/fpl/team-of-the-week', '/fpl/team-of-the-week/gw1', '/fpl/most-owned',
   '/international/teams', '/international/tournaments', '/international/tournaments/confederations-cup', '/international/fixtures',
   '/international/women/teams', '/international/women/tournaments', '/international/women/tournaments/world-cup', '/international/women/fixtures',
@@ -306,7 +306,7 @@ async function main() {
               path: `/fpl/team-of-the-week/gw${gw}`,
               title: `FPL team of the week \u2014 gameweek ${gw}`,
               description: `The highest-scoring valid Fantasy Premier League XI of gameweek ${gw}, who else scored, and how the model's own picks compared.`,
-              crumbs: [{ name: 'Fantasy Premier League', path: '/fpl/start' }],
+              crumbs: [{ name: 'Fantasy Premier League', path: '/fpl' }],
             });
         write(join(DIST, 'fpl', 'team-of-the-week', `gw${gw}`), page);
         n++;
@@ -456,7 +456,7 @@ async function main() {
       const until = new Date(Date.parse(`${TODAY_UK}T12:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10);
       const rows = await queryAll(`upcoming_watch_guide?select=${entry.WATCH_GUIDE_COLUMNS}&market=eq.GB&kickoff_date=lte.${until}&order=kickoff_date.asc,kickoff_time.asc,broadcast_id.asc`);
       if (rows) {
-        write('/tv-guide', entry.renderTvGuidePage(rows, TODAY_UK, until));
+        write('/football/tv-guide', entry.renderTvGuidePage(rows, TODAY_UK, until));
         console.log(`Static: wrote /tv-guide (${rows.length} broadcast row(s) to ${until}).`);
       } else console.warn('Static: watch guide unavailable -- /tv-guide keeps head tags only.');
     } catch (err) {
@@ -549,7 +549,7 @@ async function main() {
           path: `/fpl/player-scout/${p.slug}`,
           title: `${p.canonical_name} \u2014 FPL career record`,
           description: `${p.canonical_name}'s season-by-season Fantasy Premier League record: points, price, goals, assists and form.`,
-          crumbs: [{ name: 'Fantasy Premier League', path: '/fpl/start' }],
+          crumbs: [{ name: 'Fantasy Premier League', path: '/fpl' }],
           // undefined: self-canonical (the fail-safe); a slug: canonical to
           // that FPL player page; null: noindex,follow.
           __scoutPlayerSlug: currentSlugByCode ? (currentSlugByCode.get(Number(p.fpl_code)) ?? null) : undefined,
@@ -1317,7 +1317,7 @@ async function main() {
     const today = new Date().toISOString().slice(0, 10);
     const day = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
     try {
-      const meta = metaFor('/fixtures');
+      const meta = metaFor('/football/fixtures');
       const upcoming = matchPages
         .filter((m) => m.kickoff_date >= today && m.status !== 'played' && m.status !== 'awaiting_result')
         .sort((a, b) => a.league_id - b.league_id || a.kickoff_date.localeCompare(b.kickoff_date) || a.slug.localeCompare(b.slug));
@@ -1360,8 +1360,8 @@ async function main() {
   }
 
   // ---- Tool pages: server summaries (1 Nov 2026) ---------------------------
-  // Team Strength, Match Projections (/fpl), Starting Lineups, Head to Heads
-  // (/preview) and FPL Live are interactive pages that load their data in the
+  // Team Strength, Match Projections (/fpl/match-projections), Starting Lineups, Head to Heads
+  // (/football/head-to-head) and FPL Live are interactive pages that load their data in the
   // browser, so crawlers that don't run JavaScript got an empty shell. Each
   // gets a StaticFactSheet of its key facts (src/lib/staticSummaries.ts) from
   // the reads above plus three small ones; the app replaces it on start.
@@ -1393,7 +1393,7 @@ async function main() {
     const gw = typeof gwRaw === 'number' ? gwRaw : null;
     let n = 0;
     const fit = (acceptedFits ?? []).find((f) => f.league_id === EPL_LEAGUE_ID);
-    n += attempt('/team-strength', () => (fit && ratings
+    n += attempt('/football/team-strength', () => (fit && ratings
       ? entry.teamStrengthSheet({
           today: TODAY_UK,
           leagueName: 'Premier League',
@@ -1406,12 +1406,12 @@ async function main() {
           positions: positions ?? [],
         })
       : null));
-    n += attempt('/preview', () => entry.previewSheet({ today: TODAY_UK, fixtures, teams: teamsMap }));
+    n += attempt('/football/head-to-head', () => entry.previewSheet({ today: TODAY_UK, fixtures, teams: teamsMap }));
     if (gw != null) {
       const week = { today: TODAY_UK, gw, fixtures, teams: teamsMap, players: fplPlayers ?? [], projections: projections ?? [] };
       n += attempt('/fpl/live', () => entry.fplLiveSheet(week));
       if (fplPlayers && projections) {
-        n += attempt('/fpl', () => entry.matchProjectionsSheet(week));
+        n += attempt('/fpl/match-projections', () => entry.matchProjectionsSheet(week));
         n += attempt('/fpl/line-ups', () => entry.lineupsSheet(week));
       }
     } else console.warn('Static: default gameweek unavailable -- /fpl, /fpl/line-ups and /fpl/live keep head tags only.');

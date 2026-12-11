@@ -107,6 +107,10 @@ function RedirectKeepQuery({ to }: { to: string }) {
   const { search } = useLocation();
   return <Navigate to={`${to}${search}`} replace />;
 }
+function FinanceRedirect() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`/football${pathname}${search}`} replace />;
+}
 function SquadCheckRedirect() {
   const { search } = useLocation();
   return <Navigate to={`/fpl/rate-my-team${search}`} replace />;
@@ -174,16 +178,16 @@ function intlRoutes(gender: 'men' | 'women') {
   const base = gender === 'women' ? 'international/women' : 'international';
   const pages: [string, ReactNode][] = [
     ['', gender === 'women' ? <IntlWomenHub /> : <IntlHub />],
-    ['/fixtures', <IntlFixturesPage />],
-    ['/teams', <IntlTeamsPage />],
-    ['/teams/:slug', <IntlTeamPage />],
+    ['/football/fixtures', <IntlFixturesPage />],
+    ['/football/teams', <IntlTeamsPage />],
+    ['/football/teams/:slug', <IntlTeamPage />],
     ['/tournaments', <IntlTournamentsPage />],
     ['/tournaments/:competition', <IntlTournamentsPage />],
     ['/tournaments/:competition/:label', <IntlEditionPage />],
     ['/matches/:slug', <IntlMatchPage />],
     ['/clubs', <IntlClubsPage />],
     ['/history', <IntlHistoryPage />],
-    ['/tv-guide', <IntlTvGuidePage />],
+    ['/football/tv-guide', <IntlTvGuidePage />],
   ];
   return pages.map(([sub, el]) => (
     <Route
@@ -382,6 +386,19 @@ export default function App() {
               </Suspense>
             }
           />
+          {/* The FPL home moved from /fpl/start to /fpl (11 Dec 2026 site tidy). */}
+          {/* Old root football addresses (11 Dec 2026 site tidy); netlify.toml 301s them too. */}
+          <Route path="fixtures" element={<RedirectKeepQuery to="/football/fixtures" />} />
+          <Route path="fixtures/changes" element={<RedirectKeepQuery to="/football/fixtures/changes" />} />
+          <Route path="table" element={<RedirectKeepQuery to="/football/table" />} />
+          <Route path="teams" element={<RedirectKeepQuery to="/football/teams" />} />
+          <Route path="tv-guide" element={<RedirectKeepQuery to="/football/tv-guide" />} />
+          <Route path="team-strength" element={<RedirectKeepQuery to="/football/team-strength" />} />
+          <Route path="preview" element={<RedirectKeepQuery to="/football/head-to-head" />} />
+          <Route path="results-data" element={<RedirectKeepQuery to="/football/results-data" />} />
+          <Route path="finance" element={<RedirectKeepQuery to="/football/finance" />} />
+          <Route path="finance/*" element={<FinanceRedirect />} />
+          <Route path="fpl/start" element={<Navigate to="/fpl" replace />} />
           <Route
             path="fpl/start/:stage"
             element={
@@ -391,7 +408,7 @@ export default function App() {
             }
           />
           <Route
-            path="fpl/start"
+            path="fpl"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <FplHub />
@@ -399,7 +416,7 @@ export default function App() {
             }
           />
           <Route
-            path="teams"
+            path="football/teams"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <TeamExplorer />
@@ -441,7 +458,7 @@ export default function App() {
             }
           />
           <Route
-            path="finance/promotion-relegation"
+            path="football/finance/promotion-relegation"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <FinanceMovesPage />
@@ -449,7 +466,7 @@ export default function App() {
             }
           />
           <Route
-            path="finance/compare"
+            path="football/finance/compare"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <FinanceComparePage />
@@ -457,14 +474,14 @@ export default function App() {
             }
           />
           <Route
-            path="finance"
+            path="football/finance"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <FinanceIndexPage />
               </Suspense>
             }
           />
-          <Route path="football/projections" element={<RedirectKeepQuery to="/fixtures" />} />
+          <Route path="football/projections" element={<RedirectKeepQuery to="/football/fixtures" />} />
           <Route
             path="my"
             element={
@@ -474,7 +491,7 @@ export default function App() {
             }
           />
           <Route
-            path="tv-guide"
+            path="football/tv-guide"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <TvGuidePage />
@@ -530,7 +547,7 @@ export default function App() {
             }
           />
           <Route
-            path="fixtures"
+            path="football/fixtures"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <GameweekBrowser />
@@ -538,7 +555,7 @@ export default function App() {
             }
           />
           <Route
-            path="fixtures/changes"
+            path="football/fixtures/changes"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <FixtureChangesPage />
@@ -546,7 +563,7 @@ export default function App() {
             }
           />
           <Route
-            path="table"
+            path="football/table"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <LeagueTable />
@@ -554,7 +571,7 @@ export default function App() {
             }
           />
           <Route
-            path="team-strength"
+            path="football/team-strength"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <TeamStrengthPage />
@@ -682,7 +699,7 @@ export default function App() {
             }
           />
           <Route
-            path="preview"
+            path="football/head-to-head"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <MatchPreview />
@@ -691,7 +708,7 @@ export default function App() {
           />
           <Route path="fantasy" element={<Navigate to="/fpl/fixtures?view=heat-map" replace />} />
           <Route
-            path="fpl"
+            path="fpl/match-projections"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <FplFixturesList />
@@ -1203,7 +1220,7 @@ export default function App() {
           {/* Renamed 5 Oct 2026 (Chris): per-player projections, and the NFL menu's
               Fantasy section became Predict, as in Football and FPL. */}
           <Route path="nfl/projections" element={<Navigate to="/nfl/player-projections" replace />} />
-          <Route path="nfl/fantasy" element={<Navigate to="/nfl/predict" replace />} />
+          <Route path="nfl/fantasy" element={<Navigate to="/nfl" replace />} />
           <Route
             path="nfl/:stage"
             element={
@@ -1341,7 +1358,7 @@ export default function App() {
           <Route path="nfl/standings" element={<NflOldStandingsRedirect />} />
           <Route path="nfl/standings/:season" element={<NflOldStandingsRedirect />} />
           <Route
-            path="results-data"
+            path="football/results-data"
             element={
               <Suspense fallback={<RouteFallback />}>
                 <ResultsData />

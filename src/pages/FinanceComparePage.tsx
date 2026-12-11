@@ -70,7 +70,7 @@ export default function FinanceComparePage({ initialData, otherCurrency: initial
   useDocumentHead({
     title: 'Compare Club Finances',
     description: 'Football clubs\u2019 latest accounts side by side: revenue, wages, profit and loss, borrowings and cash, from their statutory accounts.',
-    path: '/finance/compare',
+    path: '/football/finance/compare',
   });
 
   // Each club's period for the chosen year ("latest" = its most recent).

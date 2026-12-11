@@ -157,7 +157,7 @@ export default function MatchPage({ initialData }: { initialData?: MatchPagePred
         <h1 className="font-display uppercase tracking-wide text-2xl text-ink-900">Match not found</h1>
         <p className="text-ink-700 mt-2">
           No fixture matches that address.{' '}
-          <Link to="/fixtures" className="text-pitch-800 underline underline-offset-2">
+          <Link to="/football/fixtures" className="text-pitch-800 underline underline-offset-2">
             Browse all fixtures
           </Link>
           .
@@ -322,10 +322,10 @@ export default function MatchPage({ initialData }: { initialData?: MatchPagePred
         <TeamLink slug={match.away_team_slug} from="match_page" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           {match.away_team_name}
         </TeamLink>
-        <Link to="/fixtures" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/fixtures" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           All fixtures &amp; results
         </Link>
-        <Link to="/team-strength" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/football/team-strength" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           Team strength ratings
         </Link>
         <Link to="/football" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">

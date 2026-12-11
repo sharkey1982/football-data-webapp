@@ -30,7 +30,7 @@ export default function GameweekHubPage({ initialData }: { initialData?: ReportL
     <article className="space-y-6">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to="/fpl/start" className="hover:underline">FPL</Link>
+          <Link to="/fpl" className="hover:underline">FPL</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">Gameweek log</h1>
         <p className={`${PROSE} mt-2`}>{GAMEWEEK_HUB_DESCRIPTION}</p>

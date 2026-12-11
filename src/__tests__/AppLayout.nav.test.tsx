@@ -61,7 +61,7 @@ describe('AppLayout main nav', () => {
     const m = within(main());
     expect(m.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/today');
     expect(m.getByRole('link', { name: /^Club/ })).toHaveAttribute('href', '/football');
-    expect(m.getByRole('link', { name: /^FPL/ })).toHaveAttribute('href', '/fpl/start');
+    expect(m.getByRole('link', { name: /^FPL/ })).toHaveAttribute('href', '/fpl');
     expect(m.getByRole('link', { name: /^NFL/ })).toHaveAttribute('href', '/nfl');
     expect(m.getByRole('link', { name: /^Tennis/ })).toHaveAttribute('href', '/tennis');
     expect(m.getByRole('link', { name: /^Intnl/ })).toHaveAttribute('href', '/international');
@@ -78,7 +78,7 @@ describe('AppLayout main nav', () => {
   });
 
   it('lights the section a page is in, and none on the home page', () => {
-    renderAt('/fixtures');
+    renderAt('/football/fixtures');
     expect(within(main()).getByRole('link', { name: /^Club/ })).toHaveAttribute('aria-current', 'true');
     cleanup();
     renderAt('/');
@@ -88,14 +88,15 @@ describe('AppLayout main nav', () => {
     expect(row()).not.toBeInTheDocument();
   });
 
-  it('shows the section pages in a row under the header, grouped by Discover and Predict', () => {
-    renderAt('/fixtures');
+  it('shows the section pages in a row under the header, grouped as on the Club home (11 Dec 2026)', () => {
+    renderAt('/football/fixtures');
     const r = within(row()!);
-    for (const stage of ['Discover', 'Predict']) expect(r.getByRole('link', { name: stage })).toBeInTheDocument();
+    for (const group of ['This week', 'Teams & tables', 'History', 'Insights & model', 'Money & data']) expect(r.getByRole('link', { name: group })).toHaveAttribute('href', '/football');
+    expect(r.queryByRole('link', { name: 'Discover' })).not.toBeInTheDocument();
     expect(r.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/football');
-    expect(r.getByRole('link', { name: 'The Boardroom' })).toHaveAttribute('href', '/finance');
-    expect(r.getByRole('link', { name: 'Compare Club Finances' })).toHaveAttribute('href', '/finance/compare');
-    expect(r.getByRole('link', { name: 'Team Strength' })).toHaveAttribute('href', '/team-strength');
+    expect(r.getByRole('link', { name: 'The Boardroom' })).toHaveAttribute('href', '/football/finance');
+    expect(r.getByRole('link', { name: 'Compare Club Finances' })).toHaveAttribute('href', '/football/finance/compare');
+    expect(r.getByRole('link', { name: 'Team Strength' })).toHaveAttribute('href', '/football/team-strength');
     // Validate folded into Predict; Configure moved to Admin; Browse renamed.
     expect(r.queryByText('Validate')).not.toBeInTheDocument();
     expect(r.queryByText('Configure')).not.toBeInTheDocument();
@@ -103,7 +104,7 @@ describe('AppLayout main nav', () => {
   });
 
   it('lights Overview on a landing page', () => {
-    renderAt('/fpl/start');
+    renderAt('/fpl');
     expect(lit(within(row()!).getByRole('link', { name: 'Overview' }))).toBe(true);
   });
 
@@ -115,7 +116,7 @@ describe('AppLayout main nav', () => {
   });
 
   it('lights Match Projections, not Optimiser, on /fpl itself', () => {
-    renderAt('/fpl');
+    renderAt('/fpl/match-projections');
     const r = within(row()!);
     expect(lit(r.getByRole('link', { name: 'Match Projections' }))).toBe(true);
     expect(lit(r.getByRole('link', { name: 'Optimiser' }))).toBe(false);
@@ -132,7 +133,7 @@ describe('AppLayout main nav', () => {
   });
 
   it('Team Strength is a Football page: visiting it lights Club and the page in the row', () => {
-    renderAt('/team-strength');
+    renderAt('/football/team-strength');
     expect(within(main()).getByRole('link', { name: /^Club/ })).toHaveAttribute('aria-current', 'true');
     expect(lit(within(row()!).getByRole('link', { name: 'Team Strength' }))).toBe(true);
     expect(lit(within(row()!).getByRole('link', { name: 'League Table' }))).toBe(false);
@@ -152,12 +153,12 @@ describe('AppLayout main nav', () => {
   const crumbs = () => screen.queryByRole('navigation', { name: 'Breadcrumb' });
 
   it('treats Results Data as a Football page now it lives under Discover', () => {
-    renderAt('/results-data');
+    renderAt('/football/results-data');
     expect(within(crumbs()!).getByRole('link', { name: 'Football' })).toHaveAttribute('href', '/football');
   });
 
   it('shows a breadcrumb on a Football destination page: hub link, then the page itself as plain text', () => {
-    renderAt('/team-strength');
+    renderAt('/football/team-strength');
     const nav = crumbs()!;
     expect(within(nav).getByRole('link', { name: 'Football' })).toHaveAttribute('href', '/football');
     expect(within(nav).getByText('Team Strength')).toHaveAttribute('aria-current', 'page');
@@ -165,13 +166,13 @@ describe('AppLayout main nav', () => {
 
   it('shows a breadcrumb on a Fantasy destination page, pointing at /fpl/start', () => {
     renderAt('/fpl/optimal-squad');
-    expect(within(crumbs()!).getByRole('link', { name: 'Fantasy Premier League' })).toHaveAttribute('href', '/fpl/start');
+    expect(within(crumbs()!).getByRole('link', { name: 'Fantasy Premier League' })).toHaveAttribute('href', '/fpl');
     expect(within(crumbs()!).getByText('Optimiser')).toHaveAttribute('aria-current', 'page');
   });
 
   it('links the menu page back up from a page beneath it (a team page under Your Team)', () => {
     renderAt('/football/teams/arsenal');
-    expect(within(crumbs()!).getByRole('link', { name: 'Your Team' })).toHaveAttribute('href', '/teams');
+    expect(within(crumbs()!).getByRole('link', { name: 'Your Team' })).toHaveAttribute('href', '/football/teams');
   });
 
   it('picks the most specific menu page a path sits under', () => {
@@ -180,7 +181,7 @@ describe('AppLayout main nav', () => {
   });
 
   it('shows no breadcrumb on the hub pages themselves, the landing page, or Admin pages -- there is nothing to loop back to', () => {
-    for (const path of ['/football', '/fpl/start', '/', '/source-data']) {
+    for (const path of ['/football', '/fpl', '/', '/source-data']) {
       renderAt(path);
       expect(crumbs()).not.toBeInTheDocument();
       cleanup();
@@ -236,7 +237,7 @@ describe('AppLayout main nav', () => {
     expect(burger).toHaveAttribute('aria-expanded', 'true');
     const panel = within(document.getElementById('mobile-menu')!);
     expect(panel.getByRole('combobox', { name: 'Search FixtureShark' })).toBeInTheDocument();
-    expect(panel.getByRole('link', { name: /^FPL/ })).toHaveAttribute('href', '/fpl/start');
+    expect(panel.getByRole('link', { name: /^FPL/ })).toHaveAttribute('href', '/fpl');
     // Ask, My and Updates are in the bar itself (2 Dec 2026).
     expect(screen.getByRole('link', { name: 'Updates' })).toHaveAttribute('href', '/email');
     expect(screen.getByRole('link', { name: 'My' })).toHaveAttribute('href', '/my');
@@ -247,18 +248,18 @@ describe('AppLayout main nav', () => {
   it('remembers the last Fixtures filters on the section link after leaving the page', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/fixtures?league=E1']}>
+      <MemoryRouter initialEntries={['/football/fixtures?league=E1']}>
         <Routes>
           <Route path="/" element={<AppLayout />}>
-            <Route path="fixtures" element={<a href="#x">fixtures page</a>} />
-            <Route path="table" element={<div>table page</div>} />
+            <Route path="football/fixtures" element={<a href="#x">fixtures page</a>} />
+            <Route path="football/table" element={<div>table page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>
     );
-    expect(within(row()!).getByRole('link', { name: 'Fixtures & Results' })).toHaveAttribute('href', '/fixtures?league=E1');
+    expect(within(row()!).getByRole('link', { name: 'Fixtures & Results' })).toHaveAttribute('href', '/football/fixtures?league=E1');
     await user.click(within(row()!).getByRole('link', { name: 'League Table' }));
     expect(screen.getByText('table page')).toBeInTheDocument();
-    expect(within(row()!).getByRole('link', { name: 'Fixtures & Results' })).toHaveAttribute('href', '/fixtures?league=E1');
+    expect(within(row()!).getByRole('link', { name: 'Fixtures & Results' })).toHaveAttribute('href', '/football/fixtures?league=E1');
   });
 });

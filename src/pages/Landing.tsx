@@ -74,7 +74,7 @@ type Tile = { title: string; short?: string; line: string; icon: keyof typeof IC
 // tiles. The other sections sit in a smaller row beneath, with the game.
 const MAIN: (Tile & { to: string })[] = [
   { to: '/football', title: 'Club football', line: 'Fixtures, tables and the model\u2019s predictions', icon: 'football' },
-  { to: '/fpl/start', title: 'Fantasy Premier League', short: 'FPL', line: 'Projected points, prices, injuries and Rate My Team', icon: 'shirt' },
+  { to: '/fpl', title: 'Fantasy Premier League', short: 'FPL', line: 'Projected points, prices, injuries and Rate My Team', icon: 'shirt' },
 ];
 const MORE: (Tile & { to: string })[] = [
   { to: '/international', title: 'International', line: 'Every nation since 1872', icon: 'globe' },

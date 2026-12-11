@@ -87,7 +87,7 @@ describe('Home page with and without My FixtureShark', () => {
     const last = screen.getByTestId('my-club-last');
     expect(last).toHaveTextContent('Southend United 2–2 Halifax');
     expect(last).toHaveTextContent('Our model gave this result 25%, the market 24%');
-    expect(screen.getByRole('link', { name: 'Full table' })).toHaveAttribute('href', '/table?league=5');
+    expect(screen.getByRole('link', { name: 'Full table' })).toHaveAttribute('href', '/football/table?league=5');
     expect(within(screen.getByTestId('my-following')).getByRole('link', { name: 'Yeovil' })).toBeInTheDocument();
     expect(await screen.findByText(/Gameweek 9/)).toBeInTheDocument();
     expect(getMyClubCards).toHaveBeenCalledWith([70, 71]);

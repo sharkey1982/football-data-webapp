@@ -48,7 +48,7 @@ describe('Ask the Shark page', () => {
     expect(askShark).toHaveBeenCalledTimes(1);
     expect(askShark.mock.calls[0][0]).toBe('Who should I captain?');
     expect(screen.getByText('4 left today')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'FixtureShark projected points' })).toHaveAttribute('href', '/fpl');
+    expect(screen.getByRole('link', { name: 'FixtureShark projected points' })).toHaveAttribute('href', '/fpl/match-projections');
     expect(screen.getByRole('button', { name: 'What about defenders?' })).toBeInTheDocument();
   });
 
@@ -81,7 +81,7 @@ describe('site search: pages', () => {
     expect(hits[0]).toMatchObject({ label: expect.stringMatching(/Rate My Team/), path: '/fpl/rate-my-team' });
   });
   it('ignores accents and case, and needs two letters', () => {
-    expect(searchPages('LEAGUE TABLE').some((h) => h.path === '/table')).toBe(true);
+    expect(searchPages('LEAGUE TABLE').some((h) => h.path === '/football/table')).toBe(true);
     expect(searchPages('a')).toEqual([]);
   });
   it('never offers admin pages', () => {

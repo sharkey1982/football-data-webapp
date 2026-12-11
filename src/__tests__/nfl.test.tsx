@@ -307,13 +307,13 @@ describe('NFL pages', () => {
     expect(mocked.loadNflSeason).not.toHaveBeenCalled();
   });
 
-  it('the NFL stage pages render from the journey config with Football\u2019s page names', () => {
+  it('the old NFL stage pages go to the NFL home (11 Dec 2026)', () => {
     render(
       <MemoryRouter initialEntries={['/nfl/discover']}>
-        <Routes><Route path="/nfl/:stage" element={<StagePage themeKey="nfl" />} /></Routes>
+        <Routes><Route path="/nfl/:stage" element={<StagePage themeKey="nfl" />} /><Route path="/nfl" element={<p>nfl home</p>} /></Routes>
       </MemoryRouter>
     );
-    for (const label of ['Fixtures & Results', 'TV Guide', 'League Table', 'Your Team', 'Past seasons']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText('nfl home')).toBeTruthy();
   });
 
   it('team page shows the season games and every season, era names included', async () => {

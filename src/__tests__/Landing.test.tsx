@@ -13,9 +13,9 @@ describe('Landing page', () => {
     );
     expect(screen.getByText('Pick your side.')).toBeInTheDocument();
     const tiles = screen.getByTestId('home-sections').querySelectorAll('a');
-    expect([...tiles].map((a) => a.getAttribute('href'))).toEqual(['/football', '/fpl/start', '/international', '/nfl', '/tennis', '/play/beat-the-shark/']);
+    expect([...tiles].map((a) => a.getAttribute('href'))).toEqual(['/football', '/fpl', '/international', '/nfl', '/tennis', '/play/beat-the-shark/']);
     expect(screen.getByRole('link', { name: /Club football/ })).toHaveAttribute('href', '/football');
-    expect(screen.getByText('Fantasy Premier League').closest('a')).toHaveAttribute('href', '/fpl/start');
+    expect(screen.getByText('Fantasy Premier League').closest('a')).toHaveAttribute('href', '/fpl');
     // Club finances have no tile (they sit under Club) but are named in the summary.
     expect(screen.getByText(/club finances, the NFL and tennis/)).toBeInTheDocument();
   });

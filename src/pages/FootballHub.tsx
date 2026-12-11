@@ -99,7 +99,7 @@ export default function FootballHub() {
       <div className="flex flex-wrap gap-6 items-start">
         <HubCard
           title={`${roundTitle} · predictions`}
-          more={{ to: `/fixtures?league=${leagueId}${seasonId ? `&season=${seasonId}` : ''}`, label: 'All fixtures' }}
+          more={{ to: `/football/fixtures?league=${leagueId}${seasonId ? `&season=${seasonId}` : ''}`, label: 'All fixtures' }}
           className="flex-[999_1_34rem] min-w-0"
           testId="hub-round"
         >
@@ -109,7 +109,7 @@ export default function FootballHub() {
               <p className="px-4 py-2.5 border-t border-chalk-200 text-xs text-ink-500">&nbsp;</p>
             </>
           )}
-          {round.status === 'error' && <HubNote>The fixtures didn&rsquo;t load. <Link to="/fixtures" className={HUB_LINK}>Open Fixtures</Link>.</HubNote>}
+          {round.status === 'error' && <HubNote>The fixtures didn&rsquo;t load. <Link to="/football/fixtures" className={HUB_LINK}>Open Fixtures</Link>.</HubNote>}
           {round.status === 'ok' && round.data.fixtures.length === 0 && <HubNote>No {leagueName} games in the next seven days.</HubNote>}
           {round.status === 'ok' && round.data.fixtures.length > 0 && (
             <>
@@ -146,7 +146,7 @@ export default function FootballHub() {
         </HubCard>
 
         <div className="flex-[1_1_18rem] min-w-0 space-y-6">
-          <HubCard title={tvTitle} more={{ to: '/tv-guide', label: 'TV guide' }} testId="hub-tv">
+          <HubCard title={tvTitle} more={{ to: '/football/tv-guide', label: 'TV guide' }} testId="hub-tv">
             {tv.status === 'loading' && <HubSkeleton rows={5} rowClass="h-[3.75rem]" />}
             {tv.status === 'error' && <HubNote>The TV listings didn&rsquo;t load.</HubNote>}
             {tv.status === 'ok' && !tv.data && <HubNote>No confirmed UK broadcasts coming up.</HubNote>}
@@ -166,7 +166,7 @@ export default function FootballHub() {
             )}
           </HubCard>
 
-          <HubCard title="Top of the table" more={{ to: `/table?league=${leagueId}${seasonId ? `&season=${seasonId}` : ''}`, label: 'Full table' }} testId="hub-table">
+          <HubCard title="Top of the table" more={{ to: `/football/table?league=${leagueId}${seasonId ? `&season=${seasonId}` : ''}`, label: 'Full table' }} testId="hub-table">
             {table.status === 'loading' && <HubSkeleton rows={6} rowClass="h-9" />}
             {table.status === 'error' && <HubNote>The table didn&rsquo;t load.</HubNote>}
             {table.status === 'ok' && table.data.length === 0 && <HubNote>No games played yet this season.</HubNote>}

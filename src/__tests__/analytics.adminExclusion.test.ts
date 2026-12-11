@@ -35,7 +35,7 @@ describe('analytics: admin devices are excluded', () => {
     expect(gtag).toHaveBeenCalledWith('consent', 'update', { analytics_storage: 'denied' });
     expect(a.analyticsAvailable()).toBe(false);
     gtag.mockClear();
-    a.trackPageView('/fpl');
+    a.trackPageView('/fpl/match-projections');
     a.trackEvent('affiliate_click', { partner: 'x' });
     expect(gtag).not.toHaveBeenCalled();
 

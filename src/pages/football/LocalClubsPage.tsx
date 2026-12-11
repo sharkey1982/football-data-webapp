@@ -73,7 +73,7 @@ export default function LocalClubsPage({ initialData }: { initialData?: LocalClu
     <article className="space-y-6">
       <header>
         <p className="font-mono text-xs text-pitch-700 uppercase tracking-widest">
-          <Link to="/football" className="hover:underline">Football</Link> &middot; <Link to="/football/discover" className="hover:underline">Discover</Link>
+          <Link to="/football" className="hover:underline">Football</Link>
         </p>
         <h1 className="font-display uppercase tracking-wide text-3xl text-ink-900 mt-1">Your Local Clubs</h1>
       </header>

@@ -33,7 +33,7 @@ export default function TeamExplorer() {
   useDocumentHead({
     title: 'Teams: find any club',
     description: 'Find any club by division or name and open its page: results, form, fixtures and predictions.',
-    path: '/teams',
+    path: '/football/teams',
   });
 
   useEffect(() => {

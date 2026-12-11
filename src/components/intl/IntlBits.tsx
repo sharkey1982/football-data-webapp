@@ -40,7 +40,7 @@ export function GenderSwitch({ dark }: { dark?: boolean }) {
     <nav aria-label="Men's or women's football" className="inline-flex rounded-full border border-chalk-300 bg-white p-0.5 text-sm" data-testid="intl-gender-switch">
       {opts.map((o) => {
         const on = o.key === INTL_GENDER;
-        const keep = otherSidePath(pathname, o.key).endsWith('/fixtures') && pathname.includes('/fixtures') ? search : '';
+        const keep = otherSidePath(pathname, o.key).endsWith('/football/fixtures') && pathname.includes('/football/fixtures') ? search : '';
         return on ? (
           <span key={o.key} aria-current="page" className={`rounded-full px-3 py-0.5 ${dark ? 'bg-amber-400 text-pitch-950' : 'bg-pitch-800 text-chalk-100'}`}>{o.label}</span>
         ) : (

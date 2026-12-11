@@ -32,7 +32,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
 
 const BACK = (
   <p>
-    <Link to="/fpl/start" className={LINK}>Back to FPL</Link> &middot; <Link to="/privacy" className={LINK}>Privacy</Link>
+    <Link to="/fpl" className={LINK}>Back to FPL</Link> &middot; <Link to="/privacy" className={LINK}>Privacy</Link>
   </p>
 );
 
@@ -54,7 +54,7 @@ export function EmailConfirmPage() {
 
   if (!token) {
     if (landed === 'invalid') {
-      return <Shell title="Check the address">{<p>That email address doesn&rsquo;t look right. <Link to="/fpl/start" className={LINK}>Try again</Link>.</p>}{BACK}</Shell>;
+      return <Shell title="Check the address">{<p>That email address doesn&rsquo;t look right. <Link to="/fpl" className={LINK}>Try again</Link>.</p>}{BACK}</Shell>;
     }
     return (
       <Shell title="Check your email">
@@ -107,7 +107,7 @@ export function EmailUnsubscribePage() {
     return (
       <Shell title="You’re unsubscribed">
         <p>You won&rsquo;t get any more FPL weekly emails. Your address is deleted from our list within 30 days.</p>
-        <p>Changed your mind? You can sign up again on <Link to="/fpl/start" className={LINK}>the FPL page</Link>.</p>
+        <p>Changed your mind? You can sign up again on <Link to="/fpl" className={LINK}>the FPL page</Link>.</p>
         {BACK}
       </Shell>
     );

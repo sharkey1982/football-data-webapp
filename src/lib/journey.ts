@@ -77,10 +77,10 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
         intro:
           "Everything that has actually happened. Every match by division or by team, the full archive, and how the divisions compare. No model involved \u2014 just the record.",
         links: [
-          { label: 'Fixtures & Results', to: '/fixtures', blurb: 'Every result, and our predicted score for every match to come, by division or team.', exact: true },
-          { label: 'TV Guide', to: '/tv-guide', blurb: 'Every upcoming fixture with a confirmed UK broadcast, in order.' },
-          { label: 'League Table', to: '/table', blurb: 'Standings computed from results, including point deductions.' },
-          { label: 'Your Team', to: '/teams', blurb: 'One club at a time \u2014 form, history and head-to-head.', matchPrefix: ['/teams', '/football/teams'] },
+          { label: 'Fixtures & Results', to: '/football/fixtures', blurb: 'Every result, and our predicted score for every match to come, by division or team.', exact: true },
+          { label: 'TV Guide', to: '/football/tv-guide', blurb: 'Every upcoming fixture with a confirmed UK broadcast, in order.' },
+          { label: 'League Table', to: '/football/table', blurb: 'Standings computed from results, including point deductions.' },
+          { label: 'Your Team', to: '/football/teams', blurb: 'One club at a time \u2014 form, history and head-to-head.', matchPrefix: ['/football/teams', '/football/teams'] },
           { label: 'Your Local Clubs', to: '/football/local-clubs', blurb: 'Put in your postcode: your nearest club at every level, Premier League to National League.' },
           { label: 'Table Positions', to: '/football/history', blurb: 'How far the table still moves, where teams in any position finished, and this season against every champion.', matchPrefix: ['/football/history'], excludePrefix: ['/football/history/trends', '/football/history/scorelines'] },
           { label: 'Historic Trends', to: '/football/history/trends', blurb: 'Goals, home advantage, draws and title thresholds, season by season since 1992/93.', matchPrefix: ['/football/history/trends'] },
@@ -92,10 +92,10 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
           { label: 'Market Efficiency', to: '/football/market-efficiency', blurb: 'Where the betting market is priced sharply \u2014 and where it isn\u2019t.' },
           // Club finances, formerly their own top-level menu (Chris, 4 Oct 2026:
           // fold The Boardroom into Football > Discover, keeping the name).
-          { label: 'The Boardroom', to: '/finance', blurb: 'Every club\u2019s finances from its statutory accounts \u2014 revenue, wages, profit and cash.', matchPrefix: ['/finance'], excludePrefix: ['/finance/compare', '/finance/promotion-relegation'] },
-          { label: 'Compare Club Finances', to: '/finance/compare', blurb: 'Clubs side by side on revenue, wages, profit and debt.' },
-          { label: 'Promotion & Relegation Money', to: '/finance/promotion-relegation', blurb: 'What going up or down did to clubs\u2019 revenue, wages and profit.' },
-          { label: 'Raw Data', to: '/results-data', blurb: 'The full match archive, filterable and exportable.' },
+          { label: 'The Boardroom', to: '/football/finance', blurb: 'Every club\u2019s finances from its statutory accounts \u2014 revenue, wages, profit and cash.', matchPrefix: ['/football/finance'], excludePrefix: ['/football/finance/compare', '/football/finance/promotion-relegation'] },
+          { label: 'Compare Club Finances', to: '/football/finance/compare', blurb: 'Clubs side by side on revenue, wages, profit and debt.' },
+          { label: 'Promotion & Relegation Money', to: '/football/finance/promotion-relegation', blurb: 'What going up or down did to clubs\u2019 revenue, wages and profit.' },
+          { label: 'Raw Data', to: '/football/results-data', blurb: 'The full match archive, filterable and exportable.' },
         ],
       },
       {
@@ -105,9 +105,9 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
         intro:
           "Forecasts from a Dixon-Coles model fitted on real results \u2014 and an honest account of how accurate they've been. A prediction is only worth reading next to its track record.",
         links: [
-          { label: 'Fixture Heat Map', to: '/football/fixture-heat-map', blurb: 'Which teams have the kindest run of fixtures, in the Championship and every other league we predict.' },
-          { label: 'Team Strength', to: '/team-strength', blurb: 'Every club\u2019s attack and defence rating, with projected against actual.' },
-          { label: 'Head to Heads', to: '/preview', blurb: 'Pick any two teams for a full head-to-head and prediction.' },
+          { label: 'Fixture Heat Map', to: '/football/fixture-heat-map', blurb: 'Which teams have the kindest run of fixtures, from the Premier League to League Two.' },
+          { label: 'Team Strength', to: '/football/team-strength', blurb: 'Every club\u2019s attack and defence rating, with projected against actual.' },
+          { label: 'Head to Heads', to: '/football/head-to-head', blurb: 'Pick any two teams for a full head-to-head and prediction.' },
           // One entry for the three track-record pages, which share a tab bar (11 Dec 2026 site tidy).
           { label: 'Model Track Record', to: '/football/model-accuracy', blurb: 'How accurate the predictions have been, against the betting market, and what they would have returned.', matchPrefix: ['/football/model-accuracy', '/football/model-scorecard', '/football/model-returns'] },
         ],
@@ -118,7 +118,7 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
     key: 'fpl',
     title: 'Fantasy Premier League',
     eyebrow: 'FixtureShark \u00b7 Fantasy Premier League',
-    hubPath: '/fpl/start',
+    hubPath: '/fpl',
     intro: 'What has happened in the game, and who the model expects to score next.',
     stages: [
       {
@@ -165,7 +165,7 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
           // people arrive for, and the fixture-level view is a way of
           // slicing it rather than the other way round.
           { label: 'Player Projections', to: '/fpl/player-points', blurb: 'Every player, sortable, across a gameweek range.' },
-          { label: 'Match Projections', to: '/fpl', blurb: 'Projected returns, gameweek by gameweek.', exact: true },
+          { label: 'Match Projections', to: '/fpl/match-projections', blurb: 'Projected returns, gameweek by gameweek.', exact: true },
           // Fixture difficulty with cup and European games between gameweeks (Chris, 25 Oct 2026).
           { label: 'Fixtures', to: '/fpl/fixtures', blurb: 'Every side’s next gameweeks by expected goals, with cup games, rest days and a heat map with FPL’s difficulty ratings.' },
           // Next to the projections it compares: up to five players side by
@@ -317,10 +317,12 @@ export const THEMES: Record<ThemeKey, JourneyTheme> = {
   },
 };
 
-/** Path for a stage page, derived rather than written out, so the hub
- * boxes and the routes can never point at different places. */
-export function stagePath(theme: JourneyTheme, stage: JourneyStage): string {
-  return `${theme.hubPath}/${stage.key}`;
+/** Where a stage heading links. The separate stage pages (/football/discover
+ * and so on) repeated the section home's list, so since the 11 Dec 2026 site
+ * tidy they redirect to the section home, and stage headings link there. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function stagePath(theme: JourneyTheme, _stage?: JourneyStage): string {
+  return theme.hubPath;
 }
 
 /** Every page in the header menu, in menu order (Football, Fantasy, NFL, Tennis, International). */
@@ -329,7 +331,7 @@ export function menuOrder(): string[] {
 }
 
 /** Pages reached from a question but not themselves in the menu. */
-const MENU_ALIASES: [string, string][] = [['/football/matches/', '/fixtures']];
+const MENU_ALIASES: [string, string][] = [['/football/matches/', '/football/fixtures']];
 
 /** A path's position in the menu: exact, via an alias, or the longest menu
  *  path it sits under (e.g. /fpl/team-of-the-week/gw5). Unknown: last. */
@@ -355,21 +357,16 @@ export type HubGroup = { name: string; paths: string[] };
 
 export const HUB_GROUPS: Partial<Record<ThemeKey, HubGroup[]>> = {
   football: [
-    { name: 'This week', paths: ['/fixtures', '/football/fixture-heat-map', '/tv-guide'] },
-    { name: 'Teams & tables', paths: ['/table', '/teams', '/preview', '/football/local-clubs'] },
+    { name: 'This week', paths: ['/football/fixtures', '/football/fixture-heat-map', '/football/tv-guide'] },
+    { name: 'Teams & tables', paths: ['/football/table', '/football/teams', '/football/head-to-head', '/football/local-clubs'] },
     { name: 'History', paths: ['/football/leagues', '/football/records', '/football/history/trends', '/football/history/scorelines', '/football/history'] },
-    {
-      name: 'Insights & model',
-      paths: [
-        '/football/leagues-compared', '/football/countries-compared', '/team-strength', '/football/market-efficiency',
-        '/football/model-accuracy', '/finance', '/finance/compare', '/finance/promotion-relegation', '/results-data',
-      ],
-    },
+    { name: 'Insights & model', paths: ['/football/team-strength', '/football/model-accuracy', '/football/leagues-compared', '/football/countries-compared', '/football/market-efficiency'] },
+    { name: 'Money & data', paths: ['/football/finance', '/football/finance/compare', '/football/finance/promotion-relegation', '/football/results-data'] },
   ],
   fpl: [
     { name: 'This week', paths: ['/fpl/live', '/fpl/gameweek', '/fpl/team-of-the-week', '/fpl/in-the-papers', '/fpl/most-owned', '/fpl/price-risk', '/fpl/injuries', '/email'] },
     { name: 'Players', paths: ['/fpl/player-points', '/fpl/player-scout', '/fpl/compare', '/fpl/value', '/fpl/set-pieces', '/fpl/minutes', '/fpl/line-ups'] },
-    { name: 'Plan my team', paths: ['/fpl/rate-my-team', '/fpl/optimal-squad', '/fpl/fixtures', '/fpl'] },
+    { name: 'Plan my team', paths: ['/fpl/rate-my-team', '/fpl/optimal-squad', '/fpl/fixtures', '/fpl/match-projections'] },
     { name: 'History', paths: ['/fpl/optimal-squad-so-far', '/fpl/season-xi', '/fpl/articles'] },
     { name: 'Insights & model', paths: ['/fpl/formations', '/fpl/model-xi', '/fpl/scoring-rules'] },
   ],

@@ -2,7 +2,7 @@
 // src/components/PreviewTabs.tsx
 //
 // The tab strip of a match preview: Prediction / Head to Head / Home Team /
-// Away Team. Shared by Football's Head to Heads (/preview) and the NFL game
+// Away Team. Shared by Football's Head to Heads (/football/head-to-head) and the NFL game
 // page (/nfl/games/:gameId) so the two stay one layout (Chris, 5 Oct 2026);
 // src/lib/layoutPairs.ts checks both keep using it.
 // ============================================================================

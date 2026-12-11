@@ -377,7 +377,7 @@ export default function FormationsPage() {
         <Link to="/fpl/set-pieces" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           Set-piece takers
         </Link>
-        <Link to="/fpl/start/discover" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
+        <Link to="/fpl" className="text-pitch-800 hover:text-pitch-700 underline underline-offset-2">
           More to discover
         </Link>
       </nav>

@@ -52,8 +52,8 @@ describe('TeamExplorer page', () => {
     mockedApi.getTeams.mockResolvedValue([]);
 
     render(
-      <MemoryRouter initialEntries={['/teams']}>
-        <Routes><Route path="/teams" element={<TeamExplorer />} /></Routes>
+      <MemoryRouter initialEntries={['/football/teams']}>
+        <Routes><Route path="/football/teams" element={<TeamExplorer />} /></Routes>
       </MemoryRouter>
     );
 
@@ -73,8 +73,8 @@ describe('TeamExplorer page', () => {
       { team_id: 4, canonical_name: 'Brentford', slug: 'brentford' },
     ]);
     render(
-      <MemoryRouter initialEntries={['/teams']}>
-        <Routes><Route path="/teams" element={<TeamExplorer />} /></Routes>
+      <MemoryRouter initialEntries={['/football/teams']}>
+        <Routes><Route path="/football/teams" element={<TeamExplorer />} /></Routes>
       </MemoryRouter>
     );
     expect(await screen.findByRole('link', { name: 'Brentford' })).toHaveAttribute('href', '/football/teams/brentford');

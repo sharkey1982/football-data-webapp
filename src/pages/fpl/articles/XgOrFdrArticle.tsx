@@ -49,7 +49,7 @@ export default function XgOrFdrArticle() {
         { label: 'Should you always captain Haaland, even away at Arsenal?', to: HAALAND_ARTICLE.path },
         { label: 'Three FPL decisions, three time horizons', to: DECISIONS_ARTICLE.path },
         { label: 'Should you always captain the top-projected player?', to: CAPTAIN_ARTICLE.path },
-        { label: 'Match projections: projected FPL points by gameweek', to: '/fpl' },
+        { label: 'Match projections: projected FPL points by gameweek', to: '/fpl/match-projections' },
         { label: 'Minutes: who is likely to start', to: '/fpl/minutes' },
       ]}
     >
@@ -252,7 +252,7 @@ export default function XgOrFdrArticle() {
           </li>
           <li>
             <strong>For both:</strong> market-implied team goals were the best fixture number we tested. FixtureShark&rsquo;s{' '}
-            <Link to="/fpl" className={LINK}>match projections</Link> use them for each team&rsquo;s goals where a price
+            <Link to="/fpl/match-projections" className={LINK}>match projections</Link> use them for each team&rsquo;s goals where a price
             exists.
           </li>
           <li>

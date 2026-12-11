@@ -21,7 +21,7 @@ function WithHead() {
   useDocumentHead({ title: 'Arsenal — ratings & fixtures', description: 'Arsenal page', path: '/football/teams/arsenal' });
   return (
     <div>
-      <Link to="/table">to table</Link> <Link to="/no/such/page">to unknown</Link> <Link to="/other-with-head">to other</Link>
+      <Link to="/football/table">to table</Link> <Link to="/no/such/page">to unknown</Link> <Link to="/other-with-head">to other</Link>
     </div>
   );
 }
@@ -41,6 +41,7 @@ function renderApp(path: string) {
           <Route path="football/teams/arsenal" element={<WithHead />} />
           <Route path="other-with-head" element={<OtherWithHead />} />
           <Route path="football/:stage" element={<StagePage themeKey="football" />} />
+          <Route path="football/table" element={<NoHead />} />
           <Route path="*" element={<NoHead />} />
         </Route>
       </Routes>
@@ -63,7 +64,7 @@ describe('head fallback from routeMeta (S-10)', () => {
     expect(document.title).toContain('Arsenal');
     await userEvent.setup().click(screen.getByRole('link', { name: 'to table' }));
     expect(document.title).toBe(`League tables | ${BRAND_NAME}`);
-    expect(canonical()).toMatch(/\/table$/);
+    expect(canonical()).toMatch(/\/football\/table$/);
     expect(description()).toMatch(/^Standings computed from results/);
   });
 
@@ -98,10 +99,10 @@ describe('not-found branches are noindex (S-05)', () => {
 });
 
 describe('llms.txt (S-17)', () => {
-  it('points Player projections at /fpl/player-points and names /fpl as Match projections', async () => {
+  it('points Player projections at /fpl/player-points and names /fpl/match-projections as Match projections', async () => {
     const { readFileSync } = await import('node:fs');
     const txt = readFileSync(`${process.cwd()}/public/llms.txt`, 'utf8');
     expect(txt).toContain('[Player projections](https://fixtureshark.com/fpl/player-points)');
-    expect(txt).toContain('[Match projections](https://fixtureshark.com/fpl)');
+    expect(txt).toContain('[Match projections](https://fixtureshark.com/fpl/match-projections)');
   });
 });

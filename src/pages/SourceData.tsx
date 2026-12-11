@@ -174,7 +174,7 @@ export default function SourceData() {
         This is unprocessed source data &mdash; nothing here is used by any analytics, fixtures, or
         table on this site. Columns vary by file and provider and are shown exactly as ingested,
         without renaming or type conversion. For the cleaned dataset the app actually runs on, see{' '}
-        <Link to="/results-data" className="text-amber-400 underline hover:text-amber-500">
+        <Link to="/football/results-data" className="text-amber-400 underline hover:text-amber-500">
           Results Data
         </Link>
         .

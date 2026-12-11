@@ -7,8 +7,8 @@ import { TriviaCarousel } from '../components/TriviaCarousel';
 import type { TriviaFact } from '../lib/landingApi';
 
 const facts: TriviaFact[] = [
-  { question: 'Q1?', options: ['A', 'B', 'C'], correct: [1], explanation: 'B was right.', optionDetails: ['A: 10%', 'B: 30%', 'C: 20%'], link: { to: '/table', label: 'See the table' } },
-  { question: 'Q2?', options: ['D', 'E', 'F'], correct: [0], explanation: 'D was right.', link: { to: '/results-data', label: 'Explore every result' } },
+  { question: 'Q1?', options: ['A', 'B', 'C'], correct: [1], explanation: 'B was right.', optionDetails: ['A: 10%', 'B: 30%', 'C: 20%'], link: { to: '/football/table', label: 'See the table' } },
+  { question: 'Q2?', options: ['D', 'E', 'F'], correct: [0], explanation: 'D was right.', link: { to: '/football/results-data', label: 'Explore every result' } },
   { question: 'Q3?', options: ['G', 'H', 'I'], correct: [2], explanation: 'I was right.', link: { to: '/fpl/value', label: 'Value' } },
 ];
 
@@ -104,7 +104,7 @@ describe('TriviaCarousel', () => {
     render(<TriviaCarousel facts={facts} />);
     expect(screen.queryByRole('link', { name: /See the table/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^B/ }));
-    expect(screen.getByRole('link', { name: /See the table/ })).toHaveAttribute('href', '/table');
+    expect(screen.getByRole('link', { name: /See the table/ })).toHaveAttribute('href', '/football/table');
   });
 
   it('with a genuine tie, every tied option is correct and picking any of them counts as right', () => {
@@ -155,7 +155,7 @@ describe('TriviaCarousel', () => {
       { question: 'Heat map?', options: ['a', 'b'], correct: [0], explanation: '.', link: { to: '/fantasy', label: 'x' } },
       { question: 'Match?', options: ['a', 'b'], correct: [0], explanation: '.', link: { to: '/football/matches/arsenal-v-spurs', label: 'x' } },
       { question: 'TOTW?', options: ['a', 'b'], correct: [0], explanation: '.', link: { to: '/fpl/team-of-the-week/gw5', label: 'x' } },
-      { question: 'Strength?', options: ['a', 'b'], correct: [0], explanation: '.', link: { to: '/team-strength', label: 'x' } },
+      { question: 'Strength?', options: ['a', 'b'], correct: [0], explanation: '.', link: { to: '/football/team-strength', label: 'x' } },
     ];
     render(<TriviaCarousel facts={scrambled} />);
     const seen: string[] = [];

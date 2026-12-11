@@ -119,7 +119,7 @@ export default function FplMatchSection({ fixtureId, standalone = false }: { fix
                 : "Player projections haven't been generated for this fixture yet \u2014 the expected goals above are available, but individual player numbers aren't modelled for every fixture. Try a gameweek that already has them from the "}
               {!actual && (
                 <>
-                  <Link to="/fpl" className="underline hover:text-ink-900">
+                  <Link to="/fpl/match-projections" className="underline hover:text-ink-900">
                     Match Projections
                   </Link>{' '}
                   home page.

@@ -57,7 +57,7 @@ describe('MatchPreview -- model-unavailable team name lookups', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/preview?league=1&home=10&away=20']}>
+      <MemoryRouter initialEntries={['/football/head-to-head?league=1&home=10&away=20']}>
         <MatchPreview />
       </MemoryRouter>
     );

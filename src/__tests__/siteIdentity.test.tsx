@@ -30,7 +30,7 @@ describe('site identity (AI search audit, 1 Nov 2026)', () => {
   it('the static home page carries the JSON-LD; other routes do not', () => {
     const home = renderStaticRouteHead(STATIC_ROUTES.find((r) => r.path === '/')!);
     expect(home.structuredData.map((o: Ld) => o['@type'])).toEqual(['Organization', 'WebSite', 'FAQPage']);
-    const fpl = renderStaticRouteHead(STATIC_ROUTES.find((r) => r.path === '/fpl/start')!);
+    const fpl = renderStaticRouteHead(STATIC_ROUTES.find((r) => r.path === '/fpl')!);
     expect(fpl.structuredData.map((o: Ld) => o['@type'])).not.toContain('Organization');
     expect(home.html).toContain('Common questions');
     expect(home.html).toContain('As of ');
